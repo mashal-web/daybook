@@ -50,7 +50,7 @@ jobs:
           gradle-version: "9.6.0"
 
       - name: Assemble debug APK
-        run: gradle -p native-android :app:assembleDebug
+        run: gradle -p native-android :app:assembleDebug :app:assembleAndroidTest
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
