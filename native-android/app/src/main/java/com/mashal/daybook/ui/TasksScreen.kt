@@ -256,6 +256,7 @@ private fun TaskEditorDialog(
     var title by remember(task?.id) { mutableStateOf(task?.title.orEmpty()) }
     var notes by remember(task?.id) { mutableStateOf(task?.notes.orEmpty()) }
     var dueDate by remember(task?.id) { mutableStateOf(task?.dueDate.orEmpty()) }
+    val validDueDate = DaybookValidation.isValidOptionalDate(dueDate)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -280,14 +281,15 @@ private fun TaskEditorDialog(
                     value = dueDate,
                     onValueChange = { dueDate = it },
                     label = { Text("Due date (optional)") },
-                    placeholder = { Text("e.g. 2026-12-05") },
+                    placeholder = { Text("YYYY-MM-DD") },
+                    isError = !validDueDate,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
         },
         confirmButton = {
-            Button(onClick = { onSave(title.trim(), notes.trim(), dueDate.trim()) }, enabled = title.isNotBlank()) {
+            Button(onClick = { onSave(title.trim(), notes.trim(), dueDate.trim()) }, enabled = title.isNotBlank() && validDueDate) {
                 Text("Save")
             }
         },
