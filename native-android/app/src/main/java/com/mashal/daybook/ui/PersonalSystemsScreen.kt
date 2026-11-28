@@ -401,7 +401,8 @@ fun InsightsScreen() {
         saved.map { it.copy(done = checked[it.id] ?: false) }
     }
     val routine = remember(today) { PersonalStorage.loadItems(context, "routine_$today") }
-    val focus = PersonalStorage.get(context, "focus_sessions").toIntOrNull() ?: 0
+    val focusSessions = loadFocusSessions(context)
+    val focusMinutes = focusSessions.sumOf { it.durationMinutes }
     val mood = PersonalStorage.get(context, "mood_$today").ifBlank { "Not recorded" }
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Your insights", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
@@ -409,7 +410,8 @@ fun InsightsScreen() {
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         InsightCard("Habits completed today", "${habits.count { it.done }} / ${habits.size}")
         InsightCard("Routine items completed", "${routine.count { it.done }} / ${routine.size}")
-        InsightCard("Focus sessions completed", focus.toString())
+        InsightCard("Focus time recorded", "${focusMinutes / 60}h ${focusMinutes % 60}m")
+        InsightCard("Completed focus sessions", focusSessions.size.toString())
         InsightCard("Today's mood", mood)
         Text("Insights are calculated from data stored on this device. Trends will appear as you build a history.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
