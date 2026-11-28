@@ -13,9 +13,9 @@ Native Android application built with Kotlin, Jetpack Compose and Material 3.
 
 ## Current modules
 
-- Home dashboard and light/dark theme toggle.
-- Tasks: create, edit, complete/reopen and delete.
-- Planner: create, edit and delete dated events.
+- Home dashboard, editable profile name and persistent light/dark theme preference.
+- Tasks: create, edit, complete/reopen and delete, with optional due-date validation.
+- Planner: create, edit and delete dated events, with ISO date and chronological time-range validation.
 - Work: project tracking, academic courses, habits, daily routines, focus timer, wellbeing check-in, prayer-time editor and backup/assistant information.
 - Insights: local activity summary.
 
@@ -25,8 +25,10 @@ All current user records are stored locally using Android SharedPreferences. Thi
 
 Open **Work → Backup & AI**.
 
-- Export creates a JSON backup through Android's document picker.
-- Restore validates the Daybook format/version, asks for confirmation and replaces the app's supported preference records.
+- Export creates a version-2 JSON backup through Android's document picker.
+- Version 2 includes the shared task/planner/work store, personal-systems store and profile/theme preferences.
+- Restore validates the Daybook format/version and every included store before changing data, asks for confirmation and replaces the included records.
+- Version-1 backups remain importable for the two stores they originally contained; profile/theme values are left untouched when restoring a version-1 backup.
 - Keep exported backups in a safe location. Anyone with access to an unencrypted backup file can read its contents.
 - Restore should be tested with a real device backup before relying on it as the only copy.
 
@@ -48,7 +50,7 @@ Run the Compose navigation smoke test on a connected Android device or emulator:
 gradle :app:connectedDebugAndroidTest
 ```
 
-GitHub Actions compiles both the debug APK and Android instrumentation-test APK. The hosted workflow does not currently boot an emulator, so the instrumentation test must still be executed on a device/emulator before physical-device QA is considered complete.
+GitHub Actions runs local JVM validation tests, compiles the debug APK and Android instrumentation-test APK, then boots an Android emulator and runs Compose UI tests. Passing CI is necessary but does not replace final physical-device QA.
 
 GitHub Actions builds a debug APK for pushes to `rebuild/android-native` and pull requests targeting `main`. Download the `daybook-debug-apk` artifact from a successful workflow run.
 
@@ -63,7 +65,7 @@ A debug APK is for testing, not a signed production release.
 - [ ] Export a backup, clear app data, restore it and verify records.
 - [ ] Test malformed and unsupported backup files.
 - [ ] Verify responsive layout, dark mode, TalkBack labels and larger text.
-- [ ] Add automated unit/UI tests.
+- [x] Add automated date/time validation unit tests and Compose navigation/persistence UI tests (CI execution must pass).
 - [ ] Configure secure AI provider integration and approval queue, if enabled.
 - [ ] Configure release signing and produce a release APK/AAB.
 
