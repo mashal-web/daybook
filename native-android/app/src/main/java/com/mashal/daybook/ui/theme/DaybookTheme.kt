@@ -3,8 +3,11 @@ package com.mashal.daybook.ui.theme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
 
 private val DaybookLightColors = lightColorScheme(
     primary = Color(0xFF6257D9),
@@ -14,11 +17,19 @@ private val DaybookLightColors = lightColorScheme(
     secondary = Color(0xFF168F83),
     onSecondary = Color.White,
     secondaryContainer = Color(0xFFD7F4EE),
-    tertiary = Color(0xFFE58A62),
-    background = Color(0xFFF7F6FC),
+    onSecondaryContainer = Color(0xFF073E37),
+    tertiary = Color(0xFFE1845B),
+    onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFFFE8DC),
+    onTertiaryContainer = Color(0xFF54230C),
+    background = Color(0xFFF6F5FB),
+    onBackground = Color(0xFF201E2B),
     surface = Color(0xFFFFFEFF),
+    onSurface = Color(0xFF201E2B),
     surfaceVariant = Color(0xFFF0EEF7),
-    outline = Color(0xFFDCD9E8)
+    onSurfaceVariant = Color(0xFF666274),
+    outline = Color(0xFFDCD9E8),
+    outlineVariant = Color(0xFFEAE7F1)
 )
 
 private val DaybookDarkColors = darkColorScheme(
@@ -29,11 +40,27 @@ private val DaybookDarkColors = darkColorScheme(
     secondary = Color(0xFF76D7C8),
     onSecondary = Color(0xFF003B35),
     secondaryContainer = Color(0xFF145B53),
+    onSecondaryContainer = Color(0xFFB8F2E9),
     tertiary = Color(0xFFFFB18D),
-    background = Color(0xFF14131C),
-    surface = Color(0xFF1D1B27),
+    onTertiary = Color(0xFF54230C),
+    tertiaryContainer = Color(0xFF713D25),
+    onTertiaryContainer = Color(0xFFFFDBCA),
+    background = Color(0xFF12111A),
+    onBackground = Color(0xFFF1EFF8),
+    surface = Color(0xFF1C1A26),
+    onSurface = Color(0xFFF1EFF8),
     surfaceVariant = Color(0xFF292635),
-    outline = Color(0xFF494557)
+    onSurfaceVariant = Color(0xFFC3BECE),
+    outline = Color(0xFF494557),
+    outlineVariant = Color(0xFF393544)
+)
+
+private val DaybookShapes = Shapes(
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(26.dp),
+    extraLarge = RoundedCornerShape(32.dp)
 )
 
 @Composable
@@ -44,6 +71,7 @@ fun DaybookTheme(
     MaterialTheme(
         colorScheme = if (darkTheme) DaybookDarkColors else DaybookLightColors,
         typography = MaterialTheme.typography,
+        shapes = DaybookShapes,
         content = content
     )
 }
