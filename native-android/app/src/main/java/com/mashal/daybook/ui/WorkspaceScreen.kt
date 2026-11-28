@@ -125,6 +125,7 @@ fun WorkspaceScreen() {
     }
     var showingCourses by remember { mutableStateOf(false) }
     var showingPersonal by remember { mutableStateOf(false) }
+    var showingBackup by remember { mutableStateOf(false) }
     var editingProject by remember { mutableStateOf<DaybookProject?>(null) }
     var editingCourse by remember { mutableStateOf<AcademicCourse?>(null) }
     var showEditor by remember { mutableStateOf(false) }
@@ -132,7 +133,7 @@ fun WorkspaceScreen() {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
-            if (!showingPersonal) FloatingActionButton(
+            if (!showingPersonal && !showingBackup) FloatingActionButton(
                 onClick = {
                     editingProject = null
                     editingCourse = null
@@ -151,14 +152,18 @@ fun WorkspaceScreen() {
             Text("Keep projects and university courses organized in one place.",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = !showingCourses && !showingPersonal, onClick = { showingCourses = false; showingPersonal = false },
+                FilterChip(selected = !showingCourses && !showingPersonal && !showingBackup, onClick = { showingCourses = false; showingPersonal = false; showingBackup = false },
                     label = { Text("Projects") }, leadingIcon = { Icon(Icons.Outlined.FolderOpen, null) })
-                FilterChip(selected = showingCourses, onClick = { showingCourses = true; showingPersonal = false },
+                FilterChip(selected = showingCourses, onClick = { showingCourses = true; showingPersonal = false; showingBackup = false },
                     label = { Text("Academics") }, leadingIcon = { Icon(Icons.Outlined.School, null) })
-                FilterChip(selected = showingPersonal, onClick = { showingPersonal = true },
+                FilterChip(selected = showingPersonal, onClick = { showingPersonal = true; showingBackup = false },
                     label = { Text("Personal") })
+                FilterChip(selected = showingBackup, onClick = { showingBackup = true; showingPersonal = false },
+                    label = { Text("Backup & AI") })
             }
-            if (showingPersonal) {
+            if (showingBackup) {
+                BackupAssistantScreen()
+            } else if (showingPersonal) {
                 PersonalSystemsScreen()
             } else if (showingCourses) {
                 if (courses.isEmpty()) EmptyWorkspaceState("No courses added", "Add your subjects, course codes and credit hours.")
