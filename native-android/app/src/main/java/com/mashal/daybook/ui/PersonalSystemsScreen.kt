@@ -224,30 +224,56 @@ private fun saveFocusSession(context: Context, session: FocusSession) {
 
 @Composable
 private fun FocusPanel(context: Context) {
+    val preferences = remember(context) {
+        context.getSharedPreferences("daybook_personal_v1", Context.MODE_PRIVATE)
+    }
     var duration by remember { mutableStateOf(25f) }
-    var remaining by remember { mutableStateOf(0) }
-    var running by remember { mutableStateOf(false) }
-    var label by remember { mutableStateOf("") }
+    var label by remember { mutableStateOf(preferences.getString("focus_active_label", "") ?: "") }
+    var running by remember { mutableStateOf(preferences.getBoolean("focus_active_running", false)) }
+    var deadline by remember { mutableStateOf(preferences.getLong("focus_active_deadline", 0L)) }
+    var sessionStartedAt by remember { mutableStateOf(preferences.getLong("focus_active_started", 0L)) }
+    var remaining by remember {
+        mutableStateOf(
+            if (running && deadline > 0L) ((deadline - System.currentTimeMillis() + 999L) / 1000L).toInt().coerceAtLeast(0)
+            else preferences.getInt("focus_active_remaining", 0).coerceAtLeast(0)
+        )
+    }
     var dailyTarget by remember {
         mutableStateOf(PersonalStorage.get(context, "focus_daily_target").toFloatOrNull() ?: 60f)
     }
     var sessions by remember { mutableStateOf(loadFocusSessions(context)) }
 
-    LaunchedEffect(running) {
-        while (running && remaining > 0) {
-            delay(1000)
-            remaining = (remaining - 1).coerceAtLeast(0)
-            if (remaining == 0) {
-                running = false
-                val completed = FocusSession(
-                    id = UUID.randomUUID().toString(),
-                    startedAt = System.currentTimeMillis(),
-                    durationMinutes = duration.toInt(),
-                    label = label.trim()
-                )
-                saveFocusSession(context, completed)
-                sessions = loadFocusSessions(context)
+    fun clearActiveSession() {
+        preferences.edit()
+            .remove("focus_active_deadline")
+            .remove("focus_active_started")
+            .remove("focus_active_label")
+            .remove("focus_active_duration")
+            .putBoolean("focus_active_running", false)
+            .putInt("focus_active_remaining", 0)
+            .apply()
+        deadline = 0L
+        sessionStartedAt = 0L
+        remaining = 0
+        running = false
+    }
+
+    LaunchedEffect(running, deadline) {
+        while (running) {
+            val secondsLeft = ((deadline - System.currentTimeMillis() + 999L) / 1000L).toInt()
+            remaining = secondsLeft.coerceAtLeast(0)
+            if (secondsLeft <= 0) {
+                val started = sessionStartedAt
+                val completedDuration = preferences.getInt("focus_active_duration", duration.toInt())
+                val completedLabel = preferences.getString("focus_active_label", label).orEmpty()
+                if (started > 0L) {
+                    saveFocusSession(context, FocusSession(UUID.randomUUID().toString(), started, completedDuration, completedLabel))
+                    sessions = loadFocusSessions(context)
+                }
+                clearActiveSession()
+                break
             }
+            delay(1000)
         }
     }
 
@@ -272,7 +298,7 @@ private fun FocusPanel(context: Context) {
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Focus timer", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-        Text("Choose a session length and focus on one thing. Completed sessions are saved on this device.",
+        Text("Your timer is saved on this device and stays accurate if you leave the app.",
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         OutlinedTextField(
             value = label,
@@ -292,10 +318,36 @@ private fun FocusPanel(context: Context) {
         Slider(value = duration, onValueChange = { duration = it }, valueRange = 5f..90f, enabled = !running && remaining == 0)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = {
-                if (remaining == 0) remaining = duration.toInt() * 60
+                if (remaining == 0) {
+                    val now = System.currentTimeMillis()
+                    val minutes = duration.toInt()
+                    sessionStartedAt = now
+                    remaining = minutes * 60
+                    deadline = now + minutes * 60_000L
+                    preferences.edit()
+                        .putLong("focus_active_started", now)
+                        .putLong("focus_active_deadline", deadline)
+                        .putInt("focus_active_duration", minutes)
+                        .putString("focus_active_label", label.trim())
+                        .putBoolean("focus_active_running", true)
+                        .putInt("focus_active_remaining", remaining)
+                        .apply()
+                } else {
+                    deadline = System.currentTimeMillis() + remaining * 1000L
+                    preferences.edit().putLong("focus_active_deadline", deadline)
+                        .putBoolean("focus_active_running", true).apply()
+                }
                 running = true
             }, enabled = !running) { Text(if (remaining > 0) "Resume" else "Start") }
-            TextButton(onClick = { running = false; remaining = 0 }) { Text("Reset") }
+            if (running) {
+                TextButton(onClick = {
+                    remaining = ((deadline - System.currentTimeMillis() + 999L) / 1000L).toInt().coerceAtLeast(0)
+                    running = false
+                    preferences.edit().putBoolean("focus_active_running", false)
+                        .putInt("focus_active_remaining", remaining).apply()
+                }) { Text("Pause") }
+            }
+            TextButton(onClick = { clearActiveSession() }, enabled = remaining > 0 || running) { Text("Reset") }
         }
 
         Text("Your focus", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
