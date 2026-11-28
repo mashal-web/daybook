@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CheckCircleOutline
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Insights
+import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -58,6 +59,7 @@ private enum class DaybookTab(val label: String) {
     Home("Home"),
     Planner("Planner"),
     Tasks("Tasks"),
+    Workspace("Work"),
     Insights("Insights")
 }
 
@@ -100,10 +102,12 @@ fun DaybookApp() {
                     darkTheme = darkTheme,
                     onToggleTheme = { darkTheme = !darkTheme },
                     onOpenPlanner = { selectedTab = DaybookTab.Planner },
-                    onOpenTasks = { selectedTab = DaybookTab.Tasks }
+                    onOpenTasks = { selectedTab = DaybookTab.Tasks },
+                    onOpenWorkspace = { selectedTab = DaybookTab.Workspace }
                 )
                 DaybookTab.Planner -> PlannerScreen()
                 DaybookTab.Tasks -> TasksScreen()
+                DaybookTab.Workspace -> WorkspaceScreen()
                 DaybookTab.Insights -> EmptyModuleScreen(
                     title = "Your progress, over time",
                     subtitle = "Your insights will appear as you begin using Daybook. No sample activity is included.",
@@ -119,6 +123,7 @@ private fun DaybookTab.icon(): ImageVector = when (this) {
     DaybookTab.Home -> Icons.Outlined.Home
     DaybookTab.Planner -> Icons.Outlined.CalendarMonth
     DaybookTab.Tasks -> Icons.Outlined.TaskAlt
+    DaybookTab.Workspace -> Icons.Outlined.FolderOpen
     DaybookTab.Insights -> Icons.Outlined.Insights
 }
 
@@ -127,7 +132,8 @@ private fun HomeScreen(
     darkTheme: Boolean,
     onToggleTheme: () -> Unit,
     onOpenPlanner: () -> Unit,
-    onOpenTasks: () -> Unit
+    onOpenTasks: () -> Unit,
+    onOpenWorkspace: () -> Unit
 ) {
     val today = LocalDate.now()
     val greeting = when (LocalTime.now().hour) {
@@ -319,6 +325,18 @@ private fun HomeScreen(
                         tint = Color(0xFFECE9FF),
                         onClick = onOpenPlanner
                     )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    QuickAccessCard(
+                        modifier = Modifier.weight(1f),
+                        label = "Projects & courses",
+                        detail = "Manage your work",
+                        icon = Icons.Outlined.FolderOpen,
+                        accent = Color(0xFFB36B32),
+                        tint = Color(0xFFFFEEDC),
+                        onClick = onOpenWorkspace
+                    )
+                    Spacer(modifier = Modifier.weight(1f))
                 }
             }
         }
