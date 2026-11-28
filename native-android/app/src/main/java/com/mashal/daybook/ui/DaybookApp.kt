@@ -107,11 +107,7 @@ fun DaybookApp() {
                     subtitle = "Your calendar starts empty. Add your own events and timetable when you're ready.",
                     icon = Icons.Outlined.CalendarMonth
                 )
-                DaybookTab.Tasks -> EmptyModuleScreen(
-                    title = "A clear space for your tasks",
-                    subtitle = "Capture your tasks and organize them at your own pace.",
-                    icon = Icons.Outlined.CheckCircleOutline
-                )
+                DaybookTab.Tasks -> TasksScreen()
                 DaybookTab.Insights -> EmptyModuleScreen(
                     title = "Your progress, over time",
                     subtitle = "Your insights will appear as you begin using Daybook. No sample activity is included.",
