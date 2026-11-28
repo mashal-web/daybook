@@ -2,6 +2,7 @@ package com.mashal.daybook
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -18,10 +19,10 @@ class DaybookNavigationSmokeTest {
     fun homeAndPrimaryDestinationsRender() {
         compose.onNodeWithText("DAYBOOK  /  YOUR PERSONAL WORKSPACE").assertIsDisplayed()
 
-        compose.onNodeWithText("Planner").performClick()
+        compose.onNodeWithContentDescription("Planner").performClick()
         compose.onNodeWithText("Your schedule, arranged around your life").assertIsDisplayed()
 
-        compose.onNodeWithText("Tasks").performClick()
+        compose.onNodeWithContentDescription("Tasks").performClick()
         compose.onNodeWithText("Your task list is clear").assertIsDisplayed()
     }
 }
