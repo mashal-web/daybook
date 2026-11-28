@@ -114,7 +114,7 @@ fun PersonalSystemsScreen() {
                         val i = habits.indexOfFirst { it.id == changed.id }
                         if (i >= 0) habits[i] = changed
                         PersonalStorage.saveItems(context, "habits_$dateKey", habits.toList())
-                    }, onDelete = {
+                    }, onDelete = { item ->
                         habits.removeAll { it.id == item.id }
                         PersonalStorage.saveItems(context, "habits", habits.map { it.copy(done = false) })
                         PersonalStorage.saveItems(context, "habits_$dateKey", habits.toList())
