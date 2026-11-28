@@ -7,7 +7,7 @@
 
 ## Current verified baseline
 
-The branch README currently describes an initial native Android foundation: theme support, Home/Planner/Tasks/Insights navigation and empty states. The README says persistence, functional workflows, settings, notifications, backup, analytics and AI are not yet implemented. Treat that as the baseline until repository inspection and tests prove otherwise.
+The native Android baseline now includes local SharedPreferences-backed CRUD for tasks, planner events, projects and courses; profile/theme preferences; personal-system screens; versioned manual backup; and initial validation/UI tests. This is an implementation inventory, not proof of milestone completion. Phase 1 remains open until CI unit and emulator UI tests pass and backup/restore is exercised end-to-end.
 
 ## Phase 0 — Foundation audit and architecture
 1. Inspect the complete Android source tree and existing workflows.
@@ -21,8 +21,9 @@ The branch README currently describes an initial native Android foundation: them
 ## Phase 1 — Core productivity and persistence
 1. Implement reliable local persistence.
 2. Implement tasks, projects/work and planner events.
-3. Add settings and preferences.
-4. Add data validation, loading, empty and error states.
+3. Add and persist profile/theme preferences.
+4. Validate task due dates, planner dates and event time ranges; provide loading, empty and error states.
+5. Ensure manual backup includes every current local data store and supports safe legacy restore.
 
 **Exit criteria:** create/read/update/delete flows survive app restarts; tests cover critical operations.
 
