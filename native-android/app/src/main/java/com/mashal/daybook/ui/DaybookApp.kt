@@ -6,14 +6,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,22 +22,15 @@ import androidx.compose.material.icons.outlined.CheckCircleOutline
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.TaskAlt
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,9 +38,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -65,107 +55,75 @@ private enum class DaybookTab(val label: String) {
 @Composable
 fun DaybookApp() {
     var selectedTab by remember { mutableStateOf(DaybookTab.Home) }
-    var showCreateDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = { showCreateDialog = true },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                shape = RoundedCornerShape(20.dp)
-            ) {
-                Icon(Icons.Outlined.Add, contentDescription = "Create")
-            }
-        },
         bottomBar = {
             NavigationBar(
                 containerColor = MaterialTheme.colorScheme.surface,
                 tonalElevation = 0.dp
             ) {
                 DaybookTab.entries.forEach { tab ->
-                    val icon = when (tab) {
-                        DaybookTab.Home -> Icons.Outlined.Home
-                        DaybookTab.Planner -> Icons.Outlined.CalendarMonth
-                        DaybookTab.Tasks -> Icons.Outlined.TaskAlt
-                        DaybookTab.Insights -> Icons.Outlined.Insights
-                    }
                     NavigationBarItem(
                         selected = selectedTab == tab,
                         onClick = { selectedTab = tab },
-                        icon = { Icon(icon, contentDescription = tab.label) },
+                        icon = {
+                            Icon(
+                                image = tab.icon(),
+                                contentDescription = tab.label
+                            )
+                        },
                         label = { Text(tab.label) }
                     )
                 }
             }
         }
-    ) { innerPadding ->
+    ) { contentPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(contentPadding)
         ) {
             when (selectedTab) {
                 DaybookTab.Home -> HomeScreen(
-                    onCreate = { showCreateDialog = true },
                     onOpenPlanner = { selectedTab = DaybookTab.Planner },
                     onOpenTasks = { selectedTab = DaybookTab.Tasks }
                 )
                 DaybookTab.Planner -> EmptyModuleScreen(
                     title = "Your planner",
-                    subtitle = "Build a schedule that works for you.",
-                    icon = Icons.Outlined.CalendarMonth,
-                    action = "Add your first event",
-                    onAction = { showCreateDialog = true }
+                    subtitle = "Your calendar starts empty. Add your own events and timetable when you're ready.",
+                    icon = Icons.Outlined.CalendarMonth
                 )
                 DaybookTab.Tasks -> EmptyModuleScreen(
-                    title = "A clear place for your tasks",
-                    subtitle = "Capture what matters. Organize it when you're ready.",
-                    icon = Icons.Outlined.CheckCircleOutline,
-                    action = "Create your first task",
-                    onAction = { showCreateDialog = true }
+                    title = "A clear space for your tasks",
+                    subtitle = "Capture your tasks and organize them at your own pace.",
+                    icon = Icons.Outlined.CheckCircleOutline
                 )
                 DaybookTab.Insights -> EmptyModuleScreen(
                     title = "Your progress, over time",
-                    subtitle = "Insights will appear as you use Daybook.",
-                    icon = Icons.Outlined.Insights,
-                    action = "Explore your workspace",
-                    onAction = { selectedTab = DaybookTab.Home }
+                    subtitle = "Your insights will appear as you begin using Daybook. No sample activity is included.",
+                    icon = Icons.Outlined.Insights
                 )
             }
         }
     }
+}
 
-    if (showCreateDialog) {
-        AlertDialog(
-            onDismissRequest = { showCreateDialog = false },
-            title = { Text("Create something") },
-            text = { Text("Choose what you want to add. Your Daybook starts empty, and you stay in control of what goes into it.") },
-            confirmButton = {
-                TextButton(onClick = { showCreateDialog = false }) {
-                    Text("Got it")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showCreateDialog = false }) {
-                    Text("Cancel")
-                }
-            }
-        )
-    }
+private fun DaybookTab.icon(): ImageVector = when (this) {
+    DaybookTab.Home -> Icons.Outlined.Home
+    DaybookTab.Planner -> Icons.Outlined.CalendarMonth
+    DaybookTab.Tasks -> Icons.Outlined.TaskAlt
+    DaybookTab.Insights -> Icons.Outlined.Insights
 }
 
 @Composable
 private fun HomeScreen(
-    onCreate: () -> Unit,
     onOpenPlanner: () -> Unit,
     onOpenTasks: () -> Unit
 ) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
@@ -178,14 +136,14 @@ private fun HomeScreen(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
-                        "DAYBOOK",
+                        text = "DAYBOOK",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 2.sp
                     )
                     Text(
-                        "Your day, your way.",
+                        text = "Your day, your way.",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -197,7 +155,7 @@ private fun HomeScreen(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            Icons.Outlined.AutoAwesome,
+                            imageVector = Icons.Outlined.AutoAwesome,
                             contentDescription = "Daybook",
                             tint = MaterialTheme.colorScheme.primary
                         )
@@ -217,7 +175,7 @@ private fun HomeScreen(
                         .background(
                             Brush.linearGradient(
                                 listOf(
-                                    Color(0xFF6559DB),
+                                    Color(0xFF6257D9),
                                     Color(0xFF8975E8),
                                     Color(0xFFB27BD8)
                                 )
@@ -227,34 +185,22 @@ private fun HomeScreen(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(
-                            "A fresh start",
+                            text = "A fresh start",
                             color = Color.White.copy(alpha = 0.82f),
                             style = MaterialTheme.typography.labelLarge
                         )
                         Text(
-                            "Make room for
-what matters.",
+                            text = "Make room for\nwhat matters.",
                             color = Color.White,
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold,
                             lineHeight = 34.sp
                         )
                         Text(
-                            "Your workspace is ready when you are.",
-                            color = Color.White.copy(alpha = 0.88f),
+                            text = "Your workspace is ready when you are.",
+                            color = Color.White.copy(alpha = 0.9f),
                             style = MaterialTheme.typography.bodyMedium
                         )
-                        Button(
-                            onClick = onCreate,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color.White,
-                                contentColor = Color(0xFF4B3FAF)
-                            ),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Icon(Icons.Outlined.Add, contentDescription = null)
-                            Text("Add something")
-                        }
                     }
                 }
             }
@@ -262,7 +208,7 @@ what matters.",
 
         item {
             Text(
-                "Your overview",
+                text = "Your overview",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
@@ -310,7 +256,7 @@ what matters.",
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    Icons.Outlined.CalendarMonth,
+                                    imageVector = Icons.Outlined.CalendarMonth,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.secondary
                                 )
@@ -319,47 +265,48 @@ what matters.",
                         Column {
                             Text("Your day", fontWeight = FontWeight.Bold)
                             Text(
-                                "A schedule you create",
+                                text = "A schedule you create",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
                     Text(
-                        "Nothing planned yet",
+                        text = "Nothing planned yet",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        "Add events, classes, appointments or personal time whenever you're ready. Daybook won't fill in a timetable for you.",
+                        text = "Add your own events, classes, appointments or personal time whenever you're ready. Daybook won't fill in a timetable for you.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    OutlinedButton(onClick = onOpenPlanner) {
-                        Text("Open planner")
-                    }
+                    Text(
+                        text = "Open planner",
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
                 }
             }
         }
 
         item {
             Text(
-                "Quick access",
+                text = "Quick access",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 QuickAction(
                     modifier = Modifier.weight(1f),
-                    label = "Add a task",
-                    color = Color(0xFFE8F5F1),
+                    label = "Tasks",
                     icon = Icons.Outlined.TaskAlt,
                     onClick = onOpenTasks
                 )
                 QuickAction(
                     modifier = Modifier.weight(1f),
-                    label = "Plan time",
-                    color = Color(0xFFFFEEE5),
+                    label = "Planner",
                     icon = Icons.Outlined.CalendarMonth,
                     onClick = onOpenPlanner
                 )
@@ -369,7 +316,7 @@ what matters.",
         item {
             Spacer(Modifier.height(8.dp))
             Text(
-                "Start with what matters to you. Add your own details whenever you're ready.",
+                text = "Start with what matters to you. Add your own details whenever you're ready.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(bottom = 20.dp)
@@ -385,22 +332,28 @@ private fun OverviewCard(
     value: String,
     caption: String,
     accent: Color,
-    icon: androidx.compose.ui.graphics.vector.ImageVector
+    icon: ImageVector
 ) {
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        )
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Icon(icon, contentDescription = null, tint = accent)
-            Text(value, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Text(title, fontWeight = FontWeight.SemiBold)
             Text(
-                caption,
+                text = value,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Text(text = title, fontWeight = FontWeight.SemiBold)
+            Text(
+                text = caption,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -412,23 +365,32 @@ private fun OverviewCard(
 private fun QuickAction(
     modifier: Modifier,
     label: String,
-    color: Color,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     onClick: () -> Unit
 ) {
     Card(
         onClick = onClick,
         modifier = modifier,
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = color)
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer
+        )
     ) {
         Row(
             modifier = Modifier.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Icon(icon, contentDescription = null, tint = Color(0xFF3F5F5A))
-            Text(label, fontWeight = FontWeight.SemiBold, color = Color(0xFF273C39))
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSecondaryContainer
+            )
+            Text(
+                text = label,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSecondaryContainer
+            )
         }
     }
 }
@@ -437,9 +399,7 @@ private fun QuickAction(
 private fun EmptyModuleScreen(
     title: String,
     subtitle: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    action: String,
-    onAction: () -> Unit
+    icon: ImageVector
 ) {
     Box(
         modifier = Modifier
@@ -458,7 +418,7 @@ private fun EmptyModuleScreen(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        icon,
+                        imageVector = icon,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(38.dp)
@@ -466,18 +426,15 @@ private fun EmptyModuleScreen(
                 }
             }
             Text(
-                title,
+                text = title,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                subtitle,
+                text = subtitle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium
             )
-            Button(onClick = onAction) {
-                Text(action)
-            }
         }
     }
 }
