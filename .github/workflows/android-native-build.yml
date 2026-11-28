@@ -25,7 +25,7 @@ concurrency:
 jobs:
   assemble:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - name: Check out source
         uses: actions/checkout@v5
@@ -50,7 +50,16 @@ jobs:
           gradle-version: "9.6.0"
 
       - name: Assemble debug APK
-        run: gradle -p native-android :app:assembleDebug :app:assembleAndroidTest
+        run: gradle -p native-android :app:testDebugUnitTest :app:assembleDebug :app:assembleAndroidTest
+
+      - name: Run Compose UI tests on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          script: gradle -p native-android :app:connectedDebugAndroidTest
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
