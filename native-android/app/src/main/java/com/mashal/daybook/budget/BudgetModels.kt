@@ -14,6 +14,36 @@ enum class BudgetTransactionType {
     REFUND
 }
 
+enum class BudgetCategoryType {
+    INCOME,
+    EXPENSE
+}
+
+data class BudgetCategory(
+    val id: String,
+    val name: String,
+    val type: BudgetCategoryType,
+    val isArchived: Boolean = false
+) {
+    init {
+        require(id.isNotBlank() && name.isNotBlank())
+        require(name.length <= 60)
+    }
+}
+
+data class BudgetAccount(
+    val id: String,
+    val name: String,
+    val currencyCode: String = "PKR",
+    val openingBalanceMinor: Long = 0L,
+    val isArchived: Boolean = false
+) {
+    init {
+        require(id.isNotBlank() && name.isNotBlank())
+        require(currencyCode.matches(Regex("[A-Z]{3}")))
+    }
+}
+
 data class BudgetTransaction(
     val id: String,
     val type: BudgetTransactionType,
@@ -21,7 +51,9 @@ data class BudgetTransaction(
     val currencyCode: String = "PKR",
     val date: LocalDate,
     val categoryId: String? = null,
-    val transferAccountId: String? = null,
+    val accountId: String? = null,
+    val fromAccountId: String? = null,
+    val toAccountId: String? = null,
     val relatedTransactionId: String? = null,
     val note: String = ""
 ) {
@@ -33,10 +65,16 @@ data class BudgetTransaction(
         when (type) {
             BudgetTransactionType.INCOME,
             BudgetTransactionType.EXPENSE,
-            BudgetTransactionType.REFUND ->
+            BudgetTransactionType.REFUND -> {
                 require(!categoryId.isNullOrBlank()) { "A category is required for this transaction." }
-            BudgetTransactionType.TRANSFER ->
-                require(!transferAccountId.isNullOrBlank()) { "A destination account is required for a transfer." }
+                require(!accountId.isNullOrBlank()) { "An account is required for this transaction." }
+            }
+            BudgetTransactionType.TRANSFER -> {
+                require(!fromAccountId.isNullOrBlank() && !toAccountId.isNullOrBlank()) {
+                    "Both source and destination accounts are required for a transfer."
+                }
+                require(fromAccountId != toAccountId) { "A transfer must use two different accounts." }
+            }
         }
         if (type == BudgetTransactionType.REFUND) {
             require(!relatedTransactionId.isNullOrBlank()) { "A refund must reference its original expense." }
