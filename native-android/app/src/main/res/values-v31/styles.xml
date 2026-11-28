@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="DaybookAppTheme" parent="@style/DaybookAppTheme">
+        <item name="android:windowSplashScreenBackground">@color/daybook_splash_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/daybook_mark</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/daybook_icon_background</item>
+        <item name="android:postSplashScreenTheme">@style/DaybookAppTheme</item>
+    </style>
+</resources>
