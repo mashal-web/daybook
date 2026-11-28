@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -24,5 +25,28 @@ class DaybookNavigationSmokeTest {
 
         compose.onNodeWithContentDescription("Tasks").performClick()
         compose.onNodeWithText("Your task list is clear").assertIsDisplayed()
+    }
+
+    @Test
+    fun taskAndPlannerRecordsSurviveActivityRecreation() {
+        val taskTitle = "Persistence task 8472"
+        compose.onNodeWithContentDescription("Tasks").performClick()
+        compose.onNodeWithContentDescription("Add task").performClick()
+        compose.onNodeWithText("Task title").performTextInput(taskTitle)
+        compose.onNodeWithText("Save").performClick()
+        compose.onNodeWithText(taskTitle).assertIsDisplayed()
+
+        compose.activityRule.scenario.recreate()
+        compose.onNodeWithText(taskTitle).assertIsDisplayed()
+
+        val eventTitle = "Persistence event 8472"
+        compose.onNodeWithContentDescription("Planner").performClick()
+        compose.onNodeWithContentDescription("Add event").performClick()
+        compose.onNodeWithText("Event title").performTextInput(eventTitle)
+        compose.onNodeWithText("Save").performClick()
+        compose.onNodeWithText(eventTitle).assertIsDisplayed()
+
+        compose.activityRule.scenario.recreate()
+        compose.onNodeWithText(eventTitle).assertIsDisplayed()
     }
 }
