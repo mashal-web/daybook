@@ -1,0 +1,273 @@
+package com.mashal.daybook.ui
+
+import android.content.Context
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.LocalDate
+import java.util.UUID
+
+private data class PersonalItem(val id: String, val name: String, val done: Boolean = false)
+private data class PrayerEntry(val name: String, val time: String)
+
+private object PersonalStorage {
+    private const val PREFS = "daybook_personal_v1"
+    fun get(context: Context, key: String): String =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(key, "") ?: ""
+    fun put(context: Context, key: String, value: String) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(key, value).apply()
+    }
+    fun loadItems(context: Context, key: String): List<PersonalItem> = runCatching {
+        val a = JSONArray(get(context, key))
+        List(a.length()) { i ->
+            val o = a.getJSONObject(i)
+            PersonalItem(o.getString("id"), o.getString("name"), o.optBoolean("done"))
+        }
+    }.getOrDefault(emptyList())
+    fun saveItems(context: Context, key: String, items: List<PersonalItem>) {
+        val a = JSONArray()
+        items.forEach { item -> a.put(JSONObject().apply {
+            put("id", item.id); put("name", item.name); put("done", item.done)
+        }) }
+        put(context, key, a.toString())
+    }
+}
+
+private enum class PersonalTab(val label: String) {
+    Habits("Habits"), Routine("Routine"), Focus("Focus"), Wellbeing("Wellbeing"), Prayer("Prayer")
+}
+
+@Composable
+fun PersonalSystemsScreen() {
+    val context = LocalContext.current
+    var tab by remember { mutableStateOf(PersonalTab.Habits) }
+    val dateKey = LocalDate.now().toString()
+    val habits = remember { mutableStateListOf<PersonalItem>().apply { addAll(PersonalStorage.loadItems(context, "habits")) } }
+    val routine = remember { mutableStateListOf<PersonalItem>().apply { addAll(PersonalStorage.loadItems(context, "routine_$dateKey")) } }
+    var showAdd by remember { mutableStateOf(false) }
+
+    Scaffold(
+        floatingActionButton = {
+            if (tab == PersonalTab.Habits || tab == PersonalTab.Routine) {
+                FloatingActionButton(onClick = { showAdd = true }) { Icon(Icons.Outlined.Add, contentDescription = "Add item") }
+            }
+        },
+        containerColor = MaterialTheme.colorScheme.background
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 18.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Personal systems", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text("Build steady routines and look after your energy.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                PersonalTab.entries.forEach { item ->
+                    FilterChip(selected = tab == item, onClick = { tab = item }, label = { Text(item.label) })
+                }
+            }
+            when (tab) {
+                PersonalTab.Habits -> ItemTracker(
+                    title = "Daily habits", subtitle = "Track the habits you choose to build.",
+                    items = habits, onToggle = { changed ->
+                        val i = habits.indexOfFirst { it.id == changed.id }
+                        if (i >= 0) habits[i] = changed
+                        PersonalStorage.saveItems(context, "habits", habits.toList())
+                    }, onDelete = { item -> habits.removeAll { it.id == item.id }; PersonalStorage.saveItems(context, "habits", habits.toList()) }
+                )
+                PersonalTab.Routine -> ItemTracker(
+                    title = "Today's routine", subtitle = dateKey,
+                    items = routine, onToggle = { changed ->
+                        val i = routine.indexOfFirst { it.id == changed.id }
+                        if (i >= 0) routine[i] = changed
+                        PersonalStorage.saveItems(context, "routine_$dateKey", routine.toList())
+                    }, onDelete = { item -> routine.removeAll { it.id == item.id }; PersonalStorage.saveItems(context, "routine_$dateKey", routine.toList()) }
+                )
+                PersonalTab.Focus -> FocusPanel(context)
+                PersonalTab.Wellbeing -> WellbeingPanel(context)
+                PersonalTab.Prayer -> PrayerPanel(context)
+            }
+        }
+    }
+
+    if (showAdd) {
+        var name by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showAdd = false },
+            title = { Text(if (tab == PersonalTab.Habits) "Add a habit" else "Add routine item") },
+            text = { OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true) },
+            confirmButton = {
+                Button(onClick = {
+                    if (name.isNotBlank()) {
+                        val item = PersonalItem(UUID.randomUUID().toString(), name.trim())
+                        if (tab == PersonalTab.Habits) {
+                            habits.add(item); PersonalStorage.saveItems(context, "habits", habits.toList())
+                        } else {
+                            routine.add(item); PersonalStorage.saveItems(context, "routine_$dateKey", routine.toList())
+                        }
+                    }
+                    showAdd = false
+                }, enabled = name.isNotBlank()) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { showAdd = false }) { Text("Cancel") } }
+        )
+    }
+}
+
+@Composable
+private fun ItemTracker(
+    title: String,
+    subtitle: String,
+    items: List<PersonalItem>,
+    onToggle: (PersonalItem) -> Unit,
+    onDelete: (PersonalItem) -> Unit
+) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("${items.count { it.done }} of ${items.size} completed", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
+        if (items.isEmpty()) {
+            Text("Nothing here yet. Use + to add your first item.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(items, key = { it.id }) { item ->
+                Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            androidx.compose.material3.Checkbox(checked = item.done, onCheckedChange = { onToggle(item.copy(done = it)) })
+                            Text(item.name, modifier = Modifier.padding(top = 12.dp),
+                                color = if (item.done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
+                        }
+                        TextButton(onClick = { onDelete(item) }) { Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete") }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FocusPanel(context: Context) {
+    var duration by remember { mutableStateOf(25f) }
+    var remaining by remember { mutableStateOf(0) }
+    var running by remember { mutableStateOf(false) }
+    var sessions by remember { mutableStateOf(PersonalStorage.get(context, "focus_sessions").toIntOrNull() ?: 0) }
+    LaunchedEffect(running) {
+        while (running && remaining > 0) {
+            delay(1000)
+            remaining -= 1
+            if (remaining == 0) {
+                running = false
+                sessions += 1
+                PersonalStorage.put(context, "focus_sessions", sessions.toString())
+            }
+        }
+    }
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text("Focus timer", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+        Text("Choose a session length, then focus on one thing.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(if (remaining > 0) "%02d:%02d".format(remaining / 60, remaining % 60) else "%02d:00".format(duration.toInt()),
+            style = MaterialTheme.typography.displayLarge, color = MaterialTheme.colorScheme.primary)
+        Text("Session length: ${duration.toInt()} minutes")
+        Slider(value = duration, onValueChange = { duration = it }, valueRange = 5f..90f, enabled = !running && remaining == 0)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = {
+                if (remaining == 0) remaining = duration.toInt() * 60
+                running = true
+            }, enabled = !running) { Text(if (remaining > 0) "Resume" else "Start") }
+            TextButton(onClick = { running = false; remaining = 0 }) { Text("Reset") }
+        }
+        Text("Completed focus sessions: $sessions", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun WellbeingPanel(context: Context) {
+    var mood by remember { mutableStateOf(PersonalStorage.get(context, "mood_${LocalDate.now()}").toFloatOrNull() ?: 3f) }
+    var note by remember { mutableStateOf(PersonalStorage.get(context, "wellbeing_note_${LocalDate.now()}")) }
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Daily check-in", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+        Text("How are you feeling today? This stays private on this device.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Mood: ${mood.toInt()} / 5")
+        Slider(value = mood, onValueChange = { mood = it }, valueRange = 1f..5f, steps = 3)
+        OutlinedTextField(note, { note = it }, label = { Text("Notes (optional)") }, minLines = 4, modifier = Modifier.fillMaxWidth())
+        Button(onClick = {
+            PersonalStorage.put(context, "mood_${LocalDate.now()}", mood.toInt().toString())
+            PersonalStorage.put(context, "wellbeing_note_${LocalDate.now()}", note)
+        }) { Text("Save check-in") }
+    }
+}
+
+@Composable
+private fun PrayerPanel(context: Context) {
+    val names = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
+    var values by remember {
+        mutableStateOf(names.associateWith { name -> PersonalStorage.get(context, "prayer_$name").ifBlank { "--:--" } })
+    }
+    var editing by remember { mutableStateOf<String?>(null) }
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Prayer schedule", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+        Text("Enter or adjust your local prayer times. Automatic location-based calculation is not enabled yet.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        names.forEach { name ->
+            Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(name, fontWeight = FontWeight.SemiBold)
+                    TextButton(onClick = { editing = name }) { Text(values[name] ?: "--:--") }
+                }
+            }
+        }
+    }
+    editing?.let { name ->
+        var time by remember(name) { mutableStateOf(values[name] ?: "") }
+        AlertDialog(
+            onDismissRequest = { editing = null },
+            title = { Text("$name time") },
+            text = { OutlinedTextField(time, { time = it }, label = { Text("24-hour time, e.g. 05:15") }, singleLine = true) },
+            confirmButton = {
+                Button(onClick = {
+                    val valid = Regex("^([01]?[0-9]|2[0-3]):[0-5][0-9]$").matches(time.trim())
+                    if (valid) {
+                        values = values + (name to time.trim())
+                        PersonalStorage.put(context, "prayer_$name", time.trim())
+                        editing = null
+                    }
+                }) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { editing = null }) { Text("Cancel") } }
+        )
+    }
+}
