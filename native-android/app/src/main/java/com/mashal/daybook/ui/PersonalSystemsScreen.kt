@@ -79,7 +79,13 @@ fun PersonalSystemsScreen() {
     val context = LocalContext.current
     var tab by remember { mutableStateOf(PersonalTab.Habits) }
     val dateKey = LocalDate.now().toString()
-    val habits = remember { mutableStateListOf<PersonalItem>().apply { addAll(PersonalStorage.loadItems(context, "habits")) } }
+    val habits = remember(dateKey) {
+        val saved = PersonalStorage.loadItems(context, "habits")
+        val checked = PersonalStorage.loadItems(context, "habits_$dateKey").associate { it.id to it.done }
+        mutableStateListOf<PersonalItem>().apply {
+            addAll(saved.map { it.copy(done = checked[it.id] ?: false) })
+        }
+    }
     val routine = remember { mutableStateListOf<PersonalItem>().apply { addAll(PersonalStorage.loadItems(context, "routine_$dateKey")) } }
     var showAdd by remember { mutableStateOf(false) }
 
@@ -106,8 +112,12 @@ fun PersonalSystemsScreen() {
                     items = habits, onToggle = { changed ->
                         val i = habits.indexOfFirst { it.id == changed.id }
                         if (i >= 0) habits[i] = changed
-                        PersonalStorage.saveItems(context, "habits", habits.toList())
-                    }, onDelete = { item -> habits.removeAll { it.id == item.id }; PersonalStorage.saveItems(context, "habits", habits.toList()) }
+                        PersonalStorage.saveItems(context, "habits_$dateKey", habits.toList())
+                    }, onDelete = {
+                        habits.removeAll { it.id == item.id }
+                        PersonalStorage.saveItems(context, "habits", habits.map { it.copy(done = false) })
+                        PersonalStorage.saveItems(context, "habits_$dateKey", habits.toList())
+                    }
                 )
                 PersonalTab.Routine -> ItemTracker(
                     title = "Today's routine", subtitle = dateKey,
@@ -135,7 +145,9 @@ fun PersonalSystemsScreen() {
                     if (name.isNotBlank()) {
                         val item = PersonalItem(UUID.randomUUID().toString(), name.trim())
                         if (tab == PersonalTab.Habits) {
-                            habits.add(item); PersonalStorage.saveItems(context, "habits", habits.toList())
+                            habits.add(item)
+                            PersonalStorage.saveItems(context, "habits", habits.map { it.copy(done = false) })
+                            PersonalStorage.saveItems(context, "habits_$dateKey", habits.toList())
                         } else {
                             routine.add(item); PersonalStorage.saveItems(context, "routine_$dateKey", routine.toList())
                         }
@@ -277,7 +289,11 @@ private fun PrayerPanel(context: Context) {
 fun InsightsScreen() {
     val context = LocalContext.current
     val today = LocalDate.now().toString()
-    val habits = remember(today) { PersonalStorage.loadItems(context, "habits") }
+    val habits = remember(today) {
+        val saved = PersonalStorage.loadItems(context, "habits")
+        val checked = PersonalStorage.loadItems(context, "habits_$today").associate { it.id to it.done }
+        saved.map { it.copy(done = checked[it.id] ?: false) }
+    }
     val routine = remember(today) { PersonalStorage.loadItems(context, "routine_$today") }
     val focus = PersonalStorage.get(context, "focus_sessions").toIntOrNull() ?: 0
     val mood = PersonalStorage.get(context, "mood_$today").ifBlank { "Not recorded" }
