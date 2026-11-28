@@ -154,6 +154,13 @@ private fun HomeScreen(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(
+                        text = "DAYBOOK  /  YOUR PERSONAL WORKSPACE",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.15.sp
+                    )
+                    Text(
                         text = greeting,
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
@@ -189,15 +196,15 @@ private fun HomeScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SectionHeading(
-                    title = "Your overview",
-                    subtitle = "A quick look at what you've added"
+                    title = "Make space for what matters",
+                    subtitle = "Your workspace, ready when you are"
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     SummaryCard(
                         modifier = Modifier.weight(1f),
                         title = "Tasks",
-                        count = "0",
-                        supporting = "To get done",
+                        count = "Start",
+                        supporting = "Add your first task",
                         icon = Icons.Outlined.CheckCircleOutline,
                         accent = Color(0xFF168F83),
                         tint = Color(0xFFE1F5F0)
@@ -205,8 +212,8 @@ private fun HomeScreen(
                     SummaryCard(
                         modifier = Modifier.weight(1f),
                         title = "Events",
-                        count = "0",
-                        supporting = "On your calendar",
+                        count = "Plan",
+                        supporting = "Build your schedule",
                         icon = Icons.Outlined.CalendarMonth,
                         accent = Color(0xFFE1845B),
                         tint = Color(0xFFFFEEE5)
@@ -302,7 +309,7 @@ private fun HomeScreen(
 
         item {
             Text(
-                text = "A little progress, every day.",
+                text = "DAYBOOK  •  PLAN WITH PURPOSE  •  LIVE WITH INTENTION",
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 2.dp, bottom = 8.dp),
