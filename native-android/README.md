@@ -34,13 +34,21 @@ Open **Work → Backup & AI**.
 
 The AI provider is not connected. The screen documents the approval-first policy but does not claim to provide live AI responses. A provider, secure backend/proxy and explicit action-review implementation are still required before enabling AI features. Do not place a private provider API key in the Android app.
 
-## Build
+## Build and verification
 
 From this directory:
 
 ```bash
-gradle :app:assembleDebug
+gradle :app:assembleDebug :app:assembleAndroidTest
 ```
+
+Run the Compose navigation smoke test on a connected Android device or emulator:
+
+```bash
+gradle :app:connectedDebugAndroidTest
+```
+
+GitHub Actions compiles both the debug APK and Android instrumentation-test APK. The hosted workflow does not currently boot an emulator, so the instrumentation test must still be executed on a device/emulator before physical-device QA is considered complete.
 
 GitHub Actions builds a debug APK for pushes to `rebuild/android-native` and pull requests targeting `main`. Download the `daybook-debug-apk` artifact from a successful workflow run.
 
