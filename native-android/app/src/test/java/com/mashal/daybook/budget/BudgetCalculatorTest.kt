@@ -16,7 +16,7 @@ class BudgetCalculatorTest {
             transaction("salary", BudgetTransactionType.INCOME, 150_000_00L, "2026-11-01"),
             transaction("groceries", BudgetTransactionType.EXPENSE, 12_500_00L, "2026-11-03", "food"),
             transaction("refund", BudgetTransactionType.REFUND, 2_000_00L, "2026-11-04", "food", "groceries"),
-            transaction("transfer", BudgetTransactionType.TRANSFER, 5_000_00L, "2026-11-05", transferAccountId = "savings"),
+            transaction("transfer", BudgetTransactionType.TRANSFER, 5_000_00L, "2026-11-05", fromAccountId = "cash", toAccountId = "savings"),
             transaction("old", BudgetTransactionType.EXPENSE, 9_000_00L, "2026-10-30", "food"),
             transaction("usd", BudgetTransactionType.EXPENSE, 100L, "2026-11-06", "food", currency = "USD")
         )
@@ -93,7 +93,8 @@ class BudgetCalculatorTest {
         date: String,
         categoryId: String? = null,
         relatedId: String? = null,
-        transferAccountId: String? = null,
+        fromAccountId: String? = null,
+        toAccountId: String? = null,
         currency: String = "PKR"
     ) = BudgetTransaction(
         id = id,
@@ -102,7 +103,9 @@ class BudgetCalculatorTest {
         currencyCode = currency,
         date = LocalDate.parse(date),
         categoryId = categoryId,
-        transferAccountId = transferAccountId,
+        accountId = if (type == BudgetTransactionType.TRANSFER) null else "cash",
+        fromAccountId = fromAccountId,
+        toAccountId = toAccountId,
         relatedTransactionId = relatedId
     )
 }
