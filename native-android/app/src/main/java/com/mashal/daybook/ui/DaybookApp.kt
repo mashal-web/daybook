@@ -102,11 +102,7 @@ fun DaybookApp() {
                     onOpenPlanner = { selectedTab = DaybookTab.Planner },
                     onOpenTasks = { selectedTab = DaybookTab.Tasks }
                 )
-                DaybookTab.Planner -> EmptyModuleScreen(
-                    title = "Your planner",
-                    subtitle = "Your calendar starts empty. Add your own events and timetable when you're ready.",
-                    icon = Icons.Outlined.CalendarMonth
-                )
+                DaybookTab.Planner -> PlannerScreen()
                 DaybookTab.Tasks -> TasksScreen()
                 DaybookTab.Insights -> EmptyModuleScreen(
                     title = "Your progress, over time",
