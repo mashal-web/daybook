@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -101,8 +102,8 @@ fun PersonalSystemsScreen() {
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Personal systems", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Text("Build steady routines and look after your energy.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                PersonalTab.entries.forEach { item ->
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(PersonalTab.entries) { item ->
                     FilterChip(selected = tab == item, onClick = { tab = item }, label = { Text(item.label) })
                 }
             }
