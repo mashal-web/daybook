@@ -25,6 +25,11 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.TaskAlt
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -48,6 +53,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
 import com.mashal.daybook.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -135,6 +141,10 @@ private fun HomeScreen(
     onOpenTasks: () -> Unit,
     onOpenWorkspace: () -> Unit
 ) {
+    val context = LocalContext.current
+    val preferences = remember { context.getSharedPreferences("daybook_profile_v1", android.content.Context.MODE_PRIVATE) }
+    var displayName by remember { mutableStateOf(preferences.getString("display_name", null).orEmpty()) }
+    var showProfile by remember { mutableStateOf(false) }
     val today = LocalDate.now()
     val greeting = when (LocalTime.now().hour) {
         in 5..11 -> "Good morning"
@@ -142,6 +152,7 @@ private fun HomeScreen(
         in 17..21 -> "Good evening"
         else -> "Welcome back"
     }
+    val firstName = displayName.trim().split(Regex("\\s+")).firstOrNull().orEmpty()
     val dateLabel = today.format(
         DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.getDefault())
     )
@@ -171,7 +182,7 @@ private fun HomeScreen(
                         letterSpacing = 1.15.sp
                     )
                     Text(
-                        text = greeting,
+                        text = if (firstName.isBlank()) greeting else "Hey, $firstName",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground
@@ -195,6 +206,9 @@ private fun HomeScreen(
                             .background(Color(0xFF111318))
                             .padding(5.dp)
                     )
+                    IconButton(onClick = { showProfile = true }) {
+                        Icon(Icons.Outlined.Person, contentDescription = "Edit profile", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     IconButton(onClick = onToggleTheme) {
                         Icon(
                             imageVector = if (darkTheme) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
@@ -346,6 +360,33 @@ private fun HomeScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+    }
+    if (showProfile) {
+        var editedName by remember(displayName) { mutableStateOf(displayName.ifBlank { "Emir Durrani" }) }
+        AlertDialog(
+            onDismissRequest = { showProfile = false },
+            title = { Text("Your profile") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Choose the name used in your Home greeting. The suggested name is only a placeholder until you save it.", style = MaterialTheme.typography.bodySmall)
+                    OutlinedTextField(value = editedName, onValueChange = { editedName = it.take(60) }, label = { Text("Display name") }, singleLine = true)
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    displayName = editedName.trim()
+                    preferences.edit().putString("display_name", displayName).apply()
+                    showProfile = false
+                }, enabled = editedName.isNotBlank()) { Text("Save") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    displayName = ""
+                    preferences.edit().remove("display_name").apply()
+                    showProfile = false
+                }) { Text("Use default greeting") }
+            }
+        )
     }
 }
 
