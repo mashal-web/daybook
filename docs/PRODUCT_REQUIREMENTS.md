@@ -24,6 +24,8 @@ These decisions are requirements, not claims that the features are already imple
 
 ### 3.1 Home, profile and navigation
 - Personalized dashboard with configurable summaries and quick actions.
+- Show a friendly, name-aware greeting at the top of Home, such as **“Hey, Emir”**. Use the user's chosen display name; with the initial placeholder/default name Emir Durrani, the greeting should render as “Hey, Emir”. Do not hard-code Emir into the greeting after the user changes their name.
+- Greeting may adapt to local time (Good morning/afternoon/evening) while retaining the user's name; the concise “Hey, {first name}” form is the default.
 - Use **Emir Durrani** as the default placeholder text for the new-user display-name field during onboarding/profile setup. It is a placeholder only: do not silently save it as the user's real name. The user can replace it, leave the field empty if optional, or confirm it as their chosen display name.
 - Use **Emir Durrani** as the default author attribution on newly created study-note documents/templates where an author field is shown. Keep the author field editable so users can enter their own name. Do not overwrite an existing note's author when editing it.
 - Unified navigation for Home, Planner, Tasks, Work and Insights.
@@ -82,9 +84,15 @@ These decisions are requirements, not claims that the features are already imple
 
 ### 3.7 Personal productivity and wellbeing
 - Habits, daily routines and flexible schedules.
-- Focus sessions and history.
+- Focus sessions with configurable duration, break intervals, optional session labels and reliable session history.
+- Focus analytics: total focused time, completed sessions, daily/weekly/monthly totals, average session length and goal completion.
+- Focus streaks: current streak, best streak and calendar history. Let users define a daily focus-time or completed-session target; a day counts only when the chosen target is met.
+- Habit streaks: current and best streak for each habit, plus a combined habit consistency view.
+- Study/activity streaks may be derived from completed study tasks or logged study sessions when enabled; do not count passive app opens as productive activity.
+- Streak calculations must use the user's local time zone, handle day-boundary/time-zone changes consistently, and avoid counting duplicate or overlapping focus sessions twice.
+- Explain streak rules in the UI. A missed day breaks a consecutive-day streak; optional grace-day/freeze mechanics require a separate decision.
 - Sleep schedule, mood/wellbeing notes and personal goals.
-- Insights based on actual user records, with transparent calculations.
+- Insights based on actual user records, with transparent calculations, including focus time, active/best streaks, habit consistency and goal progress.
 
 ### 3.8 Data ownership, backup and restore
 - Local-first persistence; app remains useful offline.
