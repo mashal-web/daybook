@@ -111,11 +111,7 @@ fun DaybookApp() {
                 DaybookTab.Tasks -> TasksScreen()
                 DaybookTab.Workspace -> WorkspaceScreen()
                 DaybookTab.Life -> PersonalSystemsScreen()
-                DaybookTab.Insights -> InsightsScreen() /*
-                    title = "Your progress, over time",
-                    subtitle = "Your insights will appear as you begin using Daybook. No sample activity is included.",
-                    icon = Icons.Outlined.Insights
-                ) */
+                DaybookTab.Insights -> InsightsScreen()
             }
         }
     }
