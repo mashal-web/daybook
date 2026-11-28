@@ -60,7 +60,6 @@ private enum class DaybookTab(val label: String) {
     Planner("Planner"),
     Tasks("Tasks"),
     Workspace("Work"),
-    Life("Life"),
     Insights("Insights")
 }
 
@@ -110,7 +109,6 @@ fun DaybookApp() {
                 DaybookTab.Planner -> PlannerScreen()
                 DaybookTab.Tasks -> TasksScreen()
                 DaybookTab.Workspace -> WorkspaceScreen()
-                DaybookTab.Life -> PersonalSystemsScreen()
                 DaybookTab.Insights -> InsightsScreen()
             }
         }
@@ -123,7 +121,6 @@ private fun DaybookTab.icon(): ImageVector = when (this) {
     DaybookTab.Planner -> Icons.Outlined.CalendarMonth
     DaybookTab.Tasks -> Icons.Outlined.TaskAlt
     DaybookTab.Workspace -> Icons.Outlined.FolderOpen
-    DaybookTab.Life -> Icons.Outlined.AutoAwesome
     DaybookTab.Insights -> Icons.Outlined.Insights
 }
 
