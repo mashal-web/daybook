@@ -132,7 +132,7 @@ fun WorkspaceScreen() {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
-            FloatingActionButton(
+            if (!showingPersonal) FloatingActionButton(
                 onClick = {
                     editingProject = null
                     editingCourse = null
