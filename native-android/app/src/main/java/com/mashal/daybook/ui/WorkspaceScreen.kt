@@ -124,6 +124,7 @@ fun WorkspaceScreen() {
         mutableStateListOf<AcademicCourse>().apply { addAll(WorkspaceStorage.loadCourses(context)) }
     }
     var showingCourses by remember { mutableStateOf(false) }
+    var showingPersonal by remember { mutableStateOf(false) }
     var editingProject by remember { mutableStateOf<DaybookProject?>(null) }
     var editingCourse by remember { mutableStateOf<AcademicCourse?>(null) }
     var showEditor by remember { mutableStateOf(false) }
@@ -150,12 +151,16 @@ fun WorkspaceScreen() {
             Text("Keep projects and university courses organized in one place.",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = !showingCourses, onClick = { showingCourses = false },
+                FilterChip(selected = !showingCourses && !showingPersonal, onClick = { showingCourses = false; showingPersonal = false },
                     label = { Text("Projects") }, leadingIcon = { Icon(Icons.Outlined.FolderOpen, null) })
-                FilterChip(selected = showingCourses, onClick = { showingCourses = true },
+                FilterChip(selected = showingCourses, onClick = { showingCourses = true; showingPersonal = false },
                     label = { Text("Academics") }, leadingIcon = { Icon(Icons.Outlined.School, null) })
+                FilterChip(selected = showingPersonal, onClick = { showingPersonal = true },
+                    label = { Text("Personal") })
             }
-            if (showingCourses) {
+            if (showingPersonal) {
+                PersonalSystemsScreen()
+            } else if (showingCourses) {
                 if (courses.isEmpty()) EmptyWorkspaceState("No courses added", "Add your subjects, course codes and credit hours.")
                 else LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(courses, key = { it.id }) { course ->
