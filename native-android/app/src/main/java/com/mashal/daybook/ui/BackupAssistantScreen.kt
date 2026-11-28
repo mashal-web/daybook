@@ -97,7 +97,7 @@ private object DaybookBackup {
                     is Int -> editor.putInt(key, value)
                     is Long -> editor.putLong(key, value)
                     is Float -> editor.putFloat(key, value)
-                    is Set<*> -> editor.putStringSet(key, value.filterIsInstance<String>())
+                    is Set<*> -> editor.putStringSet(key, value.filterIsInstance<String>().toSet())
                 }
             }
             check(editor.commit()) { "Could not restore $file." }
