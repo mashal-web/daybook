@@ -59,7 +59,10 @@ The branch README currently describes an initial native Android foundation: them
 1. Courses, semesters, timetable and attendance.
 2. Assignments, exams, marks and GPA/CGPA calculations.
 3. Habits, routines, focus sessions, sleep and wellbeing.
-4. Insights derived from real persisted data.
+4. Add focus analytics and streak calculations (current/best focus streak, configurable daily target, session totals and calendar history).
+5. Add per-habit streaks and consistency summaries; optional study streaks must be based on explicitly logged study activity, not app opens.
+6. Add the personalized Home greeting (for example, “Hey, Emir”) using the user's editable display name and local-time greeting where enabled.
+7. Insights derived from real persisted data.
 
 **Exit criteria:** each module has persistent CRUD, validation and calculation tests; insights never rely on demo records.
 
