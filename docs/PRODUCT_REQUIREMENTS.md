@@ -22,8 +22,10 @@ These decisions are requirements, not claims that the features are already imple
 
 ## 3. Core requirements
 
-### 3.1 Home and navigation
+### 3.1 Home, profile and navigation
 - Personalized dashboard with configurable summaries and quick actions.
+- Use **Emir Durrani** as the default placeholder text for the new-user display-name field during onboarding/profile setup. It is a placeholder only: do not silently save it as the user's real name. The user can replace it, leave the field empty if optional, or confirm it as their chosen display name.
+- Use **Emir Durrani** as the default author attribution on newly created study-note documents/templates where an author field is shown. Keep the author field editable so users can enter their own name. Do not overwrite an existing note's author when editing it.
 - Unified navigation for Home, Planner, Tasks, Work and Insights.
 - Useful empty states; never seed fake personal records.
 - Quick-add entry points and global search as the app matures.
