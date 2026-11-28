@@ -16,6 +16,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CheckCircleOutline
 import androidx.compose.material.icons.outlined.Home
@@ -24,12 +26,14 @@ import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +52,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import com.mashal.daybook.ui.theme.DaybookTheme
 
 private enum class DaybookTab(val label: String) {
     Home("Home"),
@@ -59,7 +64,9 @@ private enum class DaybookTab(val label: String) {
 @Composable
 fun DaybookApp() {
     var selectedTab by remember { mutableStateOf(DaybookTab.Home) }
+    var darkTheme by remember { mutableStateOf(isSystemInDarkTheme()) }
 
+    DaybookTheme(darkTheme = darkTheme) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
@@ -90,6 +97,8 @@ fun DaybookApp() {
         ) {
             when (selectedTab) {
                 DaybookTab.Home -> HomeScreen(
+                    darkTheme = darkTheme,
+                    onToggleTheme = { darkTheme = !darkTheme },
                     onOpenPlanner = { selectedTab = DaybookTab.Planner },
                     onOpenTasks = { selectedTab = DaybookTab.Tasks }
                 )
@@ -111,6 +120,7 @@ fun DaybookApp() {
             }
         }
     }
+    }
 }
 
 private fun DaybookTab.icon(): ImageVector = when (this) {
@@ -122,6 +132,8 @@ private fun DaybookTab.icon(): ImageVector = when (this) {
 
 @Composable
 private fun HomeScreen(
+    darkTheme: Boolean,
+    onToggleTheme: () -> Unit,
     onOpenPlanner: () -> Unit,
     onOpenTasks: () -> Unit
 ) {
@@ -172,17 +184,29 @@ private fun HomeScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(48.dp)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        modifier = Modifier.size(44.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Outlined.AutoAwesome,
+                                contentDescription = "Daybook",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
+                    IconButton(onClick = onToggleTheme) {
                         Icon(
-                            imageVector = Icons.Outlined.AutoAwesome,
-                            contentDescription = "Daybook",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(23.dp)
+                            imageVector = if (darkTheme) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                            contentDescription = if (darkTheme) "Switch to light theme" else "Switch to dark theme",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
