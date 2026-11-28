@@ -66,7 +66,8 @@ private enum class DaybookTab(val label: String) {
 @Composable
 fun DaybookApp() {
     var selectedTab by remember { mutableStateOf(DaybookTab.Home) }
-    var darkTheme by remember { mutableStateOf(isSystemInDarkTheme()) }
+    val systemDarkTheme = isSystemInDarkTheme()
+    var darkTheme by remember(systemDarkTheme) { mutableStateOf(systemDarkTheme) }
 
     DaybookTheme(darkTheme = darkTheme) {
     Scaffold(
