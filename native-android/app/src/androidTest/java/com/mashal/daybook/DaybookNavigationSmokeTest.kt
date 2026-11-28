@@ -37,6 +37,7 @@ class DaybookNavigationSmokeTest {
         compose.onNodeWithText(taskTitle).assertIsDisplayed()
 
         compose.activityRule.scenario.recreate()
+        compose.onNodeWithContentDescription("Tasks").performClick()
         compose.onNodeWithText(taskTitle).assertIsDisplayed()
 
         val eventTitle = "Persistence event 8472"
@@ -47,6 +48,7 @@ class DaybookNavigationSmokeTest {
         compose.onNodeWithText(eventTitle).assertIsDisplayed()
 
         compose.activityRule.scenario.recreate()
+        compose.onNodeWithContentDescription("Planner").performClick()
         compose.onNodeWithText(eventTitle).assertIsDisplayed()
     }
 }
