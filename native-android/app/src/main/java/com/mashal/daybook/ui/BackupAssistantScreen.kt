@@ -1,9 +1,7 @@
 package com.mashal.daybook.ui
 
-import android.content.Context
 import android.app.Activity
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
 
@@ -50,12 +49,13 @@ private object DaybookBackup {
             val values = JSONObject()
             context.getSharedPreferences(file, Context.MODE_PRIVATE).all.forEach { (key, value) ->
                 when (value) {
-                    is String -> values.put(key, value)
-                    is Boolean -> values.put(key, value)
-                    is Int -> values.put(key, value)
-                    is Long -> values.put(key, value)
+                    is String, is Boolean, is Int, is Long -> values.put(key, value)
                     is Float -> values.put(key, value.toDouble())
-                    is Set<*> -> values.put(key, org.json.JSONArray().apply { value.filterIsInstance<String>().forEach { put(it) } })
+                    is Set<*> -> {
+                        require(value.all { it is String }) { "Unsupported preference value in $file." }
+                        values.put(key, JSONArray().apply { value.forEach { put(it as String) } })
+                    }
+                    else -> error("Unsupported preference value in $file.")
                 }
             }
             all.put(file, values)
@@ -68,22 +68,36 @@ private object DaybookBackup {
         require(root.optString("format") == FORMAT) { "This file is not a Daybook backup." }
         require(root.optInt("version") == VERSION) { "This backup version is not supported." }
         val all = root.getJSONObject("preferences")
-        preferenceFiles.forEach { file ->
-            val values = all.optJSONObject(file) ?: JSONObject()
-            val editor = context.getSharedPreferences(file, Context.MODE_PRIVATE).edit().clear()
-            values.keys().forEach { key ->
+
+        // Decode and validate every store before changing any local data.
+        val decoded = preferenceFiles.associateWith { file ->
+            val values = all.optJSONObject(file)
+                ?: error("Backup is missing the $file data section.")
+            values.keys().asSequence().associateWith { key ->
                 when (val value = values.get(key)) {
+                    is String -> value
+                    is Boolean -> value
+                    is Int -> value
+                    is Long -> value
+                    is Double -> value.toFloat()
+                    is JSONArray -> buildSet {
+                        for (i in 0 until value.length()) add(value.getString(i))
+                    }
+                    else -> error("Unsupported value for $key in $file.")
+                }
+            }
+        }
+
+        decoded.forEach { (file, values) ->
+            val editor = context.getSharedPreferences(file, Context.MODE_PRIVATE).edit().clear()
+            values.forEach { (key, value) ->
+                when (value) {
                     is String -> editor.putString(key, value)
                     is Boolean -> editor.putBoolean(key, value)
                     is Int -> editor.putInt(key, value)
                     is Long -> editor.putLong(key, value)
-                    is Double -> editor.putFloat(key, value.toFloat())
-                    is org.json.JSONArray -> {
-                        val set = buildSet {
-                            for (i in 0 until value.length()) add(value.getString(i))
-                        }
-                        editor.putStringSet(key, set)
-                    }
+                    is Float -> editor.putFloat(key, value)
+                    is Set<*> -> editor.putStringSet(key, value.filterIsInstance<String>())
                 }
             }
             check(editor.commit()) { "Could not restore $file." }
