@@ -192,28 +192,102 @@ private fun ItemTracker(
     }
 }
 
+private data class FocusSession(val id: String, val startedAt: Long, val durationMinutes: Int, val label: String)
+
+private fun loadFocusSessions(context: Context): List<FocusSession> = runCatching {
+    val array = JSONArray(PersonalStorage.get(context, "focus_history"))
+    List(array.length()) { index ->
+        val item = array.getJSONObject(index)
+        FocusSession(
+            id = item.getString("id"),
+            startedAt = item.getLong("startedAt"),
+            durationMinutes = item.getInt("durationMinutes"),
+            label = item.optString("label")
+        )
+    }.sortedByDescending { it.startedAt }
+}.getOrDefault(emptyList())
+
+private fun saveFocusSession(context: Context, session: FocusSession) {
+    val sessions = loadFocusSessions(context).toMutableList()
+    sessions.add(session)
+    val array = JSONArray()
+    sessions.sortedByDescending { it.startedAt }.take(500).forEach { item ->
+        array.put(JSONObject().apply {
+            put("id", item.id)
+            put("startedAt", item.startedAt)
+            put("durationMinutes", item.durationMinutes)
+            put("label", item.label)
+        })
+    }
+    PersonalStorage.put(context, "focus_history", array.toString())
+}
+
 @Composable
 private fun FocusPanel(context: Context) {
     var duration by remember { mutableStateOf(25f) }
     var remaining by remember { mutableStateOf(0) }
     var running by remember { mutableStateOf(false) }
-    var sessions by remember { mutableStateOf(PersonalStorage.get(context, "focus_sessions").toIntOrNull() ?: 0) }
+    var label by remember { mutableStateOf("") }
+    var dailyTarget by remember {
+        mutableStateOf(PersonalStorage.get(context, "focus_daily_target").toFloatOrNull() ?: 60f)
+    }
+    var sessions by remember { mutableStateOf(loadFocusSessions(context)) }
+
     LaunchedEffect(running) {
         while (running && remaining > 0) {
             delay(1000)
-            remaining -= 1
+            remaining = (remaining - 1).coerceAtLeast(0)
             if (remaining == 0) {
                 running = false
-                sessions += 1
-                PersonalStorage.put(context, "focus_sessions", sessions.toString())
+                val completed = FocusSession(
+                    id = UUID.randomUUID().toString(),
+                    startedAt = System.currentTimeMillis(),
+                    durationMinutes = duration.toInt(),
+                    label = label.trim()
+                )
+                saveFocusSession(context, completed)
+                sessions = loadFocusSessions(context)
             }
         }
     }
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+
+    val today = LocalDate.now()
+    val zone = java.time.ZoneId.systemDefault()
+    val todayMinutes = sessions.filter {
+        java.time.Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalDate() == today
+    }.sumOf { it.durationMinutes }
+    val weekMinutes = sessions.filter {
+        val date = java.time.Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalDate()
+        !date.isBefore(today.minusDays(6)) && !date.isAfter(today)
+    }.sumOf { it.durationMinutes }
+    val qualifyingDays = sessions.groupBy {
+        java.time.Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalDate()
+    }.filterValues { entries -> entries.sumOf { it.durationMinutes } >= dailyTarget.toInt() }.keys
+    var streak = 0
+    var cursor = if (today in qualifyingDays) today else today.minusDays(1)
+    while (cursor in qualifyingDays) {
+        streak++
+        cursor = cursor.minusDays(1)
+    }
+
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Focus timer", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-        Text("Choose a session length, then focus on one thing.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(if (remaining > 0) "%02d:%02d".format(remaining / 60, remaining % 60) else "%02d:00".format(duration.toInt()),
-            style = MaterialTheme.typography.displayLarge, color = MaterialTheme.colorScheme.primary)
+        Text("Choose a session length and focus on one thing. Completed sessions are saved on this device.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OutlinedTextField(
+            value = label,
+            onValueChange = { label = it.take(60) },
+            label = { Text("What are you working on? (optional)") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !running && remaining == 0
+        )
+        Text(
+            if (remaining > 0) "%02d:%02d".format(remaining / 60, remaining % 60)
+            else "%02d:00".format(duration.toInt()),
+            style = MaterialTheme.typography.displayLarge,
+            color = MaterialTheme.colorScheme.primary
+        )
         Text("Session length: ${duration.toInt()} minutes")
         Slider(value = duration, onValueChange = { duration = it }, valueRange = 5f..90f, enabled = !running && remaining == 0)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -223,7 +297,38 @@ private fun FocusPanel(context: Context) {
             }, enabled = !running) { Text(if (remaining > 0) "Resume" else "Start") }
             TextButton(onClick = { running = false; remaining = 0 }) { Text("Reset") }
         }
-        Text("Completed focus sessions: $sessions", color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+        Text("Your focus", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            InsightCard("Today", "${todayMinutes / 60}h ${todayMinutes % 60}m")
+            InsightCard("7 days", "${weekMinutes / 60}h ${weekMinutes % 60}m")
+        }
+        Text("Daily streak target: ${dailyTarget.toInt()} minutes")
+        Slider(value = dailyTarget, onValueChange = { dailyTarget = it }, onValueChangeFinished = {
+            PersonalStorage.put(context, "focus_daily_target", dailyTarget.toInt().toString())
+        }, valueRange = 15f..240f, steps = 14)
+        Text("Current streak: $streak ${if (streak == 1) "day" else "days"}",
+            color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+
+        Text("Session history", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+        if (sessions.isEmpty()) {
+            Text("Completed sessions will appear here. A session is recorded only when the timer reaches zero.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            sessions.take(20).forEach { session ->
+                val date = java.time.Instant.ofEpochMilli(session.startedAt).atZone(zone)
+                    .format(java.time.format.DateTimeFormatter.ofPattern("d MMM, h:mm a"))
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(session.label.ifBlank { "Focus session" }, fontWeight = FontWeight.Medium)
+                            Text(date, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text("${session.durationMinutes} min", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
     }
 }
 
