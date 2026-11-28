@@ -218,7 +218,8 @@ private fun PlannerEventDialog(
     var start by remember(event?.id) { mutableStateOf(event?.startTime.orEmpty()) }
     var end by remember(event?.id) { mutableStateOf(event?.endTime.orEmpty()) }
     var details by remember(event?.id) { mutableStateOf(event?.details.orEmpty()) }
-    val validDate = try { LocalDate.parse(date); true } catch (_: DateTimeParseException) { false }
+    val validDate = date.isNotBlank() && DaybookValidation.isValidOptionalDate(date)
+    val validTimeRange = DaybookValidation.isValidTimeRange(start, end)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -231,13 +232,14 @@ private fun PlannerEventDialog(
                     OutlinedTextField(start, { start = it }, label = { Text("Start (HH:MM)") }, singleLine = true, modifier = Modifier.weight(1f))
                     OutlinedTextField(end, { end = it }, label = { Text("End (HH:MM)") }, singleLine = true, modifier = Modifier.weight(1f))
                 }
+                if (!validTimeRange) Text("Enter both times as HH:MM, with the end after the start.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 OutlinedTextField(details, { details = it }, label = { Text("Notes (optional)") }, minLines = 2, modifier = Modifier.fillMaxWidth())
             }
         },
         confirmButton = {
             Button(
                 onClick = { onSave(title.trim(), date.trim(), start.trim(), end.trim(), details.trim()) },
-                enabled = title.isNotBlank() && validDate
+                enabled = title.isNotBlank() && validDate && validTimeRange
             ) { Text("Save") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
