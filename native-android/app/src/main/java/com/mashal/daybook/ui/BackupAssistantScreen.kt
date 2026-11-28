@@ -1,6 +1,7 @@
 package com.mashal.daybook.ui
 
 import android.content.Context
+import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -52,7 +53,7 @@ private object DaybookBackup {
                     is Int -> values.put(key, value)
                     is Long -> values.put(key, value)
                     is Float -> values.put(key, value.toDouble())
-                    is Set<*> -> values.put(key, value.filterIsInstance<String>().toTypedArray())
+                    is Set<*> -> values.put(key, org.json.JSONArray().apply { value.filterIsInstance<String>().forEach { put(it) } })
                 }
             }
             all.put(file, values)
@@ -182,7 +183,8 @@ fun BackupAssistantScreen() {
                         require(!raw.isNullOrBlank()) { "Backup file is empty." }
                         DaybookBackup.restore(context, raw)
                     }.onSuccess {
-                        status.value = "Backup restored. Reopen the affected screens to reload your data."
+                        status.value = "Backup restored successfully."
+                        (context as? Activity)?.recreate()
                     }.onFailure {
                         status.value = "Restore failed: ${it.message ?: "unknown error"}"
                     }
