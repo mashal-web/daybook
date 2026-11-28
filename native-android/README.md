@@ -30,3 +30,8 @@ Use Android Studio with a compatible Android Gradle Plugin 9.4 toolchain and JDK
 ## Product implementation status
 
 This is the initial UI and build foundation, not a complete productivity app. Database, task CRUD, planner CRUD, settings persistence, backup, notifications, analytics, and AI will be implemented in later phases with tests.
+
+
+## CI
+
+The `Native Android build` workflow installs Android platform 36 and Gradle 9.6, then assembles a debug APK. The APK is published as a GitHub Actions artifact after a successful build.
