@@ -271,3 +271,36 @@ private fun PrayerPanel(context: Context) {
         )
     }
 }
+
+
+@Composable
+fun InsightsScreen() {
+    val context = LocalContext.current
+    val today = LocalDate.now().toString()
+    val habits = remember(today) { PersonalStorage.loadItems(context, "habits") }
+    val routine = remember(today) { PersonalStorage.loadItems(context, "routine_$today") }
+    val focus = PersonalStorage.get(context, "focus_sessions").toIntOrNull() ?: 0
+    val mood = PersonalStorage.get(context, "mood_$today").ifBlank { "Not recorded" }
+    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("Your insights", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text("A snapshot of the information you have recorded in Daybook.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        InsightCard("Habits completed today", "${habits.count { it.done }} / ${habits.size}")
+        InsightCard("Routine items completed", "${routine.count { it.done }} / ${routine.size}")
+        InsightCard("Focus sessions completed", focus.toString())
+        InsightCard("Today's mood", mood)
+        Text("Insights are calculated from data stored on this device. Trends will appear as you build a history.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun InsightCard(label: String, value: String) {
+    Card(shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Row(Modifier.fillMaxWidth().padding(18.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(label, fontWeight = FontWeight.Medium)
+            Text(value, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+        }
+    }
+}
