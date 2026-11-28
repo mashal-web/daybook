@@ -76,7 +76,9 @@ private enum class DaybookTab(val label: String) {
 fun DaybookApp() {
     var selectedTab by remember { mutableStateOf(DaybookTab.Home) }
     val systemDarkTheme = isSystemInDarkTheme()
-    var darkTheme by remember(systemDarkTheme) { mutableStateOf(systemDarkTheme) }
+    val appContext = LocalContext.current
+    val profilePreferences = remember { appContext.getSharedPreferences("daybook_profile_v1", android.content.Context.MODE_PRIVATE) }
+    var darkTheme by remember { mutableStateOf(profilePreferences.getBoolean("dark_theme", systemDarkTheme)) }
 
     DaybookTheme(darkTheme = darkTheme) {
     Scaffold(
@@ -110,7 +112,10 @@ fun DaybookApp() {
             when (selectedTab) {
                 DaybookTab.Home -> HomeScreen(
                     darkTheme = darkTheme,
-                    onToggleTheme = { darkTheme = !darkTheme },
+                    onToggleTheme = {
+                        darkTheme = !darkTheme
+                        profilePreferences.edit().putBoolean("dark_theme", darkTheme).apply()
+                    },
                     onOpenPlanner = { selectedTab = DaybookTab.Planner },
                     onOpenTasks = { selectedTab = DaybookTab.Tasks },
                     onOpenWorkspace = { selectedTab = DaybookTab.Workspace }
