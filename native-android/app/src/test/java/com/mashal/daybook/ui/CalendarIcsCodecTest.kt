@@ -15,8 +15,9 @@ class CalendarIcsCodecTest {
             PlannerEvent("local-1", "Engineering, lecture", "2026-11-30", "09:00", "10:30", "Room A; bring notes\\nWeek 2"),
             PlannerEvent("local-2", "Holiday", "2026-12-01", "", "", "Public holiday")
         )
-        val encoded = CalendarIcsCodec.export(source, zone, LocalDateTime.of(2026, 11, 29, 12, 0))
-        val decoded = CalendarIcsCodec.import(encoded, zone)
+        val decoded = CalendarIcsCodec.import(
+            CalendarIcsCodec.export(source, zone, LocalDateTime.of(2026, 11, 29, 12, 0)), zone
+        )
         assertEquals(2, decoded.events.size)
         assertEquals("Engineering, lecture", decoded.events[0].title)
         assertEquals("Room A; bring notes\\nWeek 2", decoded.events[0].details)
@@ -98,6 +99,21 @@ END:VCALENDAR
         val result = CalendarIcsCodec.import(ics, zone)
         assertTrue(result.events.isEmpty())
         assertEquals(2, result.skippedUnsupported)
+    }
+
+    @Test
+    fun mergeUpdatesMatchingExternalEventsWithoutOverwritingLocalEventsOrReminders() {
+        val local = PlannerEvent("local", "Personal", "2026-12-01", "08:00", "09:00", "")
+        val linked = PlannerEvent("linked", "Old title", "2026-12-01", "09:00", "10:00", "", 30, "google-1")
+        val update = PlannerEvent("import-id", "Updated title", "2026-12-02", "11:00", "12:00", "Changed", null, "google-1")
+        val added = PlannerEvent("new-id", "New event", "2026-12-03", "", "", "", null, "google-2")
+        val result = CalendarIcsCodec.merge(listOf(local, linked), listOf(update, added))
+        assertEquals(1, result.updated)
+        assertEquals(1, result.added)
+        assertEquals(3, result.events.size)
+        assertEquals("Personal", result.events.first().title)
+        assertEquals("Updated title", result.events.first { it.externalUid == "google-1" }.title)
+        assertEquals(30, result.events.first { it.externalUid == "google-1" }.reminderMinutes)
     }
 
     @Test
