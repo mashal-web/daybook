@@ -55,6 +55,40 @@ class DaybookNavigationSmokeTest {
     }
 
     @Test
+    fun academicsWorkspaceCreatesSemesterAndCourseAndShowsGpa() {
+        compose.onNode(hasText("Work") and hasClickAction()).performClick()
+        compose.onNodeWithText("Academics").performClick()
+        compose.onNodeWithText("No semesters yet").assertIsDisplayed()
+
+        compose.onNodeWithContentDescription("Add academic record").performClick()
+        compose.onNodeWithText("Semester name").performTextInput("Phase 5 Test Semester 9321")
+        compose.onNodeWithText("Save").performClick()
+        compose.onNodeWithText("Phase 5 Test Semester 9321").assertIsDisplayed()
+
+        compose.onNodeWithText("Courses").performClick()
+        compose.onNodeWithContentDescription("Add academic record").performClick()
+        compose.onNodeWithText("Course name").performTextInput("Academic Test Course 9321")
+        compose.onNodeWithText("Course code").performTextInput("AT-9321")
+        compose.onNodeWithText("Grade point (0.00–4.00, optional)").performTextInput("3.5")
+        compose.onNodeWithText("Save").performClick()
+        compose.onNodeWithText("Academic Test Course 9321").assertIsDisplayed()
+
+        compose.onNodeWithTag("academic-tabs").performTouchInput { swipeLeft() }
+        compose.onNodeWithText("GPA").performClick()
+        compose.onNodeWithText("3.50").assertIsDisplayed()
+    }
+
+    @Test
+    fun personalSleepTrackerIsAvailable() {
+        compose.onNode(hasText("Work") and hasClickAction()).performClick()
+        compose.onNodeWithText("Personal").performClick()
+        compose.onNodeWithTag("personal-tabs").performTouchInput { swipeLeft() }
+        compose.onNodeWithText("Sleep").performClick()
+        compose.onNodeWithText("Sleep tracking").assertIsDisplayed()
+        compose.onNodeWithText("Save today's sleep").assertIsDisplayed()
+    }
+
+    @Test
     fun prayerPanelShowsCalculatedTimesAndSettings() {
         compose.onNode(hasText("Work") and hasClickAction()).performClick()
         compose.onNodeWithText("Personal").performClick()
