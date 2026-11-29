@@ -34,7 +34,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
 
-private object DaybookBackup {
+internal object DaybookBackup {
     private val preferenceFiles = listOf("daybook_local_data", "daybook_personal_v1", "daybook_profile_v1", "daybook_budget_v1", "daybook_prayer_v1")
     private val versionOnePreferenceFiles = listOf("daybook_local_data", "daybook_personal_v1")
     private val versionTwoPreferenceFiles = listOf("daybook_local_data", "daybook_personal_v1", "daybook_profile_v1")
