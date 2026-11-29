@@ -12,6 +12,12 @@ internal data class CalendarIcsImport(
     val skippedUnsupported: Int
 )
 
+internal data class CalendarMergeResult(
+    val events: List<PlannerEvent>,
+    val added: Int,
+    val updated: Int
+)
+
 internal object CalendarIcsCodec {
     private const val MAX_BYTES = 2 * 1024 * 1024
     private const val MAX_EVENTS = 5000
@@ -21,12 +27,7 @@ internal object CalendarIcsCodec {
 
     fun export(events: List<PlannerEvent>, zone: ZoneId, now: LocalDateTime = LocalDateTime.now(zone)): String {
         require(events.size <= MAX_EVENTS) { "Calendar export is limited to $MAX_EVENTS events at a time." }
-        val lines = mutableListOf(
-            "BEGIN:VCALENDAR",
-            "VERSION:2.0",
-            "PRODID:-//Daybook//Calendar 1.0//EN",
-            "CALSCALE:GREGORIAN"
-        )
+        val lines = mutableListOf("BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Daybook//Calendar 1.0//EN", "CALSCALE:GREGORIAN")
         events.forEach { event ->
             val date = LocalDate.parse(event.date)
             val uid = event.externalUid?.takeIf { it.isNotBlank() } ?: "${event.id}@daybook.local"
@@ -89,6 +90,27 @@ internal object CalendarIcsCodec {
         return CalendarIcsImport(imported, skipped)
     }
 
+    fun merge(existing: List<PlannerEvent>, incoming: List<PlannerEvent>): CalendarMergeResult {
+        val merged = existing.toMutableList()
+        var added = 0
+        var updated = 0
+        incoming.forEach { candidate ->
+            val match = candidate.externalUid?.let { uid -> merged.indexOfFirst { it.externalUid == uid } } ?: -1
+            if (match >= 0) {
+                val previous = merged[match]
+                merged[match] = previous.copy(
+                    title = candidate.title, date = candidate.date, startTime = candidate.startTime,
+                    endTime = candidate.endTime, details = candidate.details
+                )
+                updated++
+            } else if (merged.none { it.id == candidate.id }) {
+                merged += candidate
+                added++
+            }
+        }
+        return CalendarMergeResult(merged, added, updated)
+    }
+
     private data class Property(val name: String, val parameters: Map<String, String>, val value: String)
 
     private fun parseProperty(line: String): Property? {
@@ -123,8 +145,7 @@ internal object CalendarIcsCodec {
         if ("RRULE" in properties || "RECURRENCE-ID" in properties) return null
         val startProperty = properties["DTSTART"] ?: return null
         val start = runCatching { parseTemporal(startProperty, zone) }.getOrNull() ?: return null
-        val endProperty = properties["DTEND"]
-        val end = endProperty?.let { runCatching { parseTemporal(it, zone) }.getOrNull() }
+        val end = properties["DTEND"]?.let { runCatching { parseTemporal(it, zone) }.getOrNull() }
         val allDay = start.allDay
         if (end != null && end.allDay != allDay) return null
         val endDate = end?.date ?: if (allDay) start.date.plusDays(1) else start.date
