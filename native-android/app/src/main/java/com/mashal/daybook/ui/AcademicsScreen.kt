@@ -145,7 +145,12 @@ fun AcademicsScreen() {
                                     }
                                     IconButton(
                                         enabled = storageError == null && data.courses.none { it.semesterId == item.id },
-                                        onClick = { persist(data.copy(semesters = data.semesters.filterNot { it.id == item.id })) }
+                                        onClick = {
+                                            val remaining = data.semesters.filterNot { it.id == item.id }
+                                            if (persist(data.copy(semesters = remaining)) && semesterId == item.id) {
+                                                semesterId = remaining.firstOrNull()?.id.orEmpty()
+                                            }
+                                        }
                                     ) { Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete empty semester") }
                                 }
                             }
@@ -470,7 +475,7 @@ private fun AssessmentEditorDialog(courses: List<AcademicCourse>, onDismiss: () 
         text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             CourseSelector(courses, courseId) { courseId = it }
             OutlinedTextField(title, { title = it }, label = { Text("Assessment title") }, singleLine = true)
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 listOf("Quiz", "Assignment", "Lab", "Midterm", "Final", "Other").forEach { value ->
                     FilterChip(selected = type == value, onClick = { type = value }, label = { Text(value) })
                 }
