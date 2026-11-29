@@ -156,7 +156,7 @@ fun PlannerScreen() {
                     }
                 }
                 LazyVerticalGrid(columns = GridCells.Fixed(7),
-                    modifier = Modifier.fillMaxWidth().height(if (viewMode == CalendarViewMode.MONTH) 246.dp else 44.dp),
+                    modifier = Modifier.fillMaxWidth().height(if (viewMode == CalendarViewMode.MONTH) 252.dp else 44.dp),
                     verticalArrangement = Arrangement.spacedBy(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp),
                     userScrollEnabled = false) {
                     items(calendarDates, key = { it.toString() }) { date ->
@@ -166,7 +166,7 @@ fun PlannerScreen() {
                             verticalArrangement = Arrangement.Center) {
                             Surface(onClick = {
                                 selectedDate = date
-                                if (viewMode == CalendarViewMode.WEEK) visibleMonth = YearMonth.from(date)
+                                if (viewMode != CalendarViewMode.DAY) visibleMonth = YearMonth.from(date)
                             }, shape = CircleShape, modifier = Modifier.size(34.dp),
                                 color = when {
                                     selected -> MaterialTheme.colorScheme.primary
