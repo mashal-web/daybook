@@ -53,4 +53,44 @@ class BackupRecoveryTest {
             DaybookBackup.restore(context, original)
         }
     }
+
+
+    @Test
+    fun legacyBackupVersionsRestoreOnlyTheirOriginalStoreCoverage() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val storeNames = listOf(
+            "daybook_local_data", "daybook_personal_v1", "daybook_profile_v1",
+            "daybook_budget_v1", "daybook_prayer_v1"
+        )
+        val original = JSONObject(DaybookBackup.export(context))
+        try {
+            val legacyCoverage = mapOf(
+                1 to storeNames.take(2),
+                2 to storeNames.take(3),
+                3 to storeNames.take(4)
+            )
+            legacyCoverage.forEach { (version, included) ->
+                storeNames.forEach { name ->
+                    context.getSharedPreferences(name, Context.MODE_PRIVATE).edit()
+                        .putString("phase6_legacy_marker", "current-$version").commit()
+                }
+                val backup = JSONObject(original.toString()).put("version", version)
+                val sourceStores = original.getJSONObject("preferences")
+                val legacyStores = JSONObject()
+                included.forEach { name -> legacyStores.put(name, sourceStores.getJSONObject(name)) }
+                backup.put("preferences", legacyStores)
+
+                DaybookBackup.restore(context, backup.toString())
+                storeNames.forEach { name ->
+                    val expected = if (name in included) null else "current-$version"
+                    assertEquals(expected,
+                        context.getSharedPreferences(name, Context.MODE_PRIVATE)
+                            .getString("phase6_legacy_marker", null))
+                }
+            }
+        } finally {
+            DaybookBackup.restore(context, original.toString())
+        }
+    }
+
 }
