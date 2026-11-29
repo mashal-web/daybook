@@ -25,16 +25,17 @@ All current user records are stored locally using Android SharedPreferences. Thi
 
 Open **Work → Backup & AI**.
 
-- Export creates a version-4 JSON backup through Android's document picker.
+- Export creates a password-encrypted backup through Android's document picker. The encrypted envelope uses AES-256-GCM and PBKDF2-HMAC-SHA256 (310,000 iterations); choose a password of at least 12 characters and keep it separately. Daybook cannot recover a forgotten password.
 - Version 4 includes shared task/planner/work data, academic semesters/courses/timetable/attendance/assessments, personal habits/routines/focus/sleep/wellbeing records, profile/theme, budget and prayer settings. New academic and sleep records use the already-backed-up preference files, so no backup format bump is required.
-- Restore validates the Daybook format/version and every included preference store before changing data, asks for confirmation and replaces the included records. A pre-restore snapshot is retained for rollback if a store commit fails.
+- Restore unlocks encrypted backups before validating the Daybook payload, then validates the format/version and every included preference store before changing data. It asks for confirmation and retains a pre-restore snapshot for rollback if a store commit fails.
+- Existing unencrypted backup versions 1–4 remain importable. The app warns before restoring an unencrypted file.
 - Version-1, version-2 and version-3 backups remain importable with their original store coverage.
 - **Export budget transactions (CSV)** creates a user-selected UTF-8 CSV file with transaction dates, types, exact decimal amounts, currencies, category/account names, transfer endpoints, refund references and notes. Commas, quotes and line breaks are escaped for CSV compatibility.
-- JSON backup and CSV export are manual only. Daybook does not upload files or sync data to a cloud service. JSON backups are not encrypted; protect exported files.
-- Keep exported backups in a safe location. Anyone with access to an unencrypted backup file can read its contents.
+- JSON backup and CSV export are manual only. Daybook does not upload files or sync data to a cloud service. New backups are encrypted; CSV and older plaintext backups are not encrypted and must be protected.
+- Keep encrypted backups and their password separately. Anyone with access to an unencrypted CSV or legacy backup can read its contents.
 - Restore should be tested with a real device backup before relying on it as the only copy.
 
-## Prayer times
+## Security\n\nSee [docs/SECURITY.md](../docs/SECURITY.md) for the threat model, encryption details, permissions and reporting guidance. Local app records remain in Android app-private storage; individual SharedPreferences values are not independently encrypted by Daybook.\n\n## Prayer times
 
 - Offline prayer calculations using the Adhan Kotlin library, with Karachi as the default city and calculation method.
 - Manual selection of supported Pakistani cities or optional approximate device location (coarse location permission only).
