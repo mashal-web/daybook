@@ -34,6 +34,15 @@ class DaybookNavigationSmokeTest {
     }
 
     @Test
+    fun plannerShowsScopedCalendarImportAndExportActions() {
+        compose.onNode(hasText("Planner") and hasClickAction()).performClick()
+        compose.onNodeWithText("Import .ics").assertIsDisplayed()
+        compose.onNodeWithText("Export .ics").assertIsDisplayed()
+        compose.onNodeWithText("Manual Google Calendar exchange: import or export an .ics file. No account access or automatic sync.")
+            .assertIsDisplayed()
+    }
+
+    @Test
     fun budgetWorkspaceShowsCoreManagementSections() {
         compose.onNode(hasText("Work") and hasClickAction()).performClick()
         compose.onNodeWithTag("workspace-tabs").performTouchInput { swipeLeft() }
