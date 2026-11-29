@@ -329,8 +329,13 @@ fun AcademicsScreen() {
         if (persist(data.copy(attendance = nextRecords))) showAttendanceEditor = false
     }
     if (showAssessmentEditor) AssessmentEditorDialog(courses, onDismiss = { showAssessmentEditor = false }) { courseId, title, type, due, obtained, total, weight ->
-        val item = AcademicAssessment(newAcademicId(), courseId, title, type, due, obtained, total, weight)
-        if (persist(data.copy(assessments = data.assessments + item))) showAssessmentEditor = false
+        val usedWeight = data.assessments.filter { it.courseId == courseId }.sumOf { it.weightPercent }
+        if (usedWeight + weight > 100.0001) {
+            storageError = "Assessment weights for this course cannot exceed 100%."
+        } else {
+            val item = AcademicAssessment(newAcademicId(), courseId, title, type, due, obtained, total, weight)
+            if (persist(data.copy(assessments = data.assessments + item))) showAssessmentEditor = false
+        }
     }
 }
 
