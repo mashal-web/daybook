@@ -7,9 +7,8 @@ internal object SleepCalculator {
     fun durationMinutes(bedTime: String, wakeTime: String): Int? {
         val bed = runCatching { LocalTime.parse(bedTime.trim()) }.getOrNull() ?: return null
         val wake = runCatching { LocalTime.parse(wakeTime.trim()) }.getOrNull() ?: return null
-        var end = wake
-        if (!end.isAfter(bed)) end = end.plusHours(24)
-        val minutes = Duration.between(bed, end).toMinutes().toInt()
+        var minutes = Duration.between(bed, wake).toMinutes().toInt()
+        if (minutes <= 0) minutes += 24 * 60
         return minutes.takeIf { it in 60..1080 }
     }
 }
