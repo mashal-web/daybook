@@ -329,7 +329,10 @@ fun AcademicsScreen() {
         val slot = AcademicClass(newAcademicId(), courseId, day, start, end, room)
         val semesterCourseIds = courses.map { it.id }.toSet()
         val semesterSlots = data.timetable.filter { it.courseId in semesterCourseIds }
-        if (AcademicCalculator.hasTimetableConflict(slot, semesterSlots)) validationMessage = "This class overlaps another saved class in this semester or has an invalid time range."
+        if (AcademicCalculator.hasTimetableConflict(slot, semesterSlots)) {
+            validationMessage = "This class overlaps another saved class in this semester or has an invalid time range."
+            showClassEditor = false
+        }
         else if (persist(data.copy(timetable = data.timetable + slot))) showClassEditor = false
     }
     if (showAttendanceEditor) AttendanceEditorDialog(courses, onDismiss = { showAttendanceEditor = false }) { courseId, date, status ->
@@ -341,6 +344,7 @@ fun AcademicsScreen() {
         val usedWeight = data.assessments.filter { it.courseId == courseId }.sumOf { it.weightPercent }
         if (usedWeight + weight > 100.0001) {
             validationMessage = "Assessment weights for this course cannot exceed 100%."
+            showAssessmentEditor = false
         } else {
             val item = AcademicAssessment(newAcademicId(), courseId, title, type, due, obtained, total, weight)
             if (persist(data.copy(assessments = data.assessments + item))) showAssessmentEditor = false
