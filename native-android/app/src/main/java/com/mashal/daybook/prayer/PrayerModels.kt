@@ -36,10 +36,15 @@ data class PrayerSettings(
     val asrAdjustment: Int = 0,
     val maghribAdjustment: Int = 0,
     val ishaAdjustment: Int = 0,
-    val remindersEnabled: Boolean = false
+    val remindersEnabled: Boolean = false,
+    val customLatitude: Double? = null,
+    val customLongitude: Double? = null,
+    val customTimeZone: String? = null
 ) {
     val location: PrayerLocation
-        get() = PrayerLocations.all.firstOrNull { it.id == locationId } ?: PrayerLocations.default
+        get() = if (locationId == "device" && customLatitude != null && customLongitude != null && customTimeZone != null) {
+            PrayerLocation("device", "My location", customLatitude, customLongitude, customTimeZone)
+        } else PrayerLocations.all.firstOrNull { it.id == locationId } ?: PrayerLocations.default
 
     fun adjustments() = PrayerAdjustments(
         fajr = fajrAdjustment,
@@ -70,7 +75,10 @@ object PrayerSettingsStore {
             asrAdjustment = prefs.getInt("adjust_asr", 0),
             maghribAdjustment = prefs.getInt("adjust_maghrib", 0),
             ishaAdjustment = prefs.getInt("adjust_isha", 0),
-            remindersEnabled = prefs.getBoolean("reminders_enabled", false)
+            remindersEnabled = prefs.getBoolean("reminders_enabled", false),
+            customLatitude = if (prefs.contains("custom_lat")) prefs.getString("custom_lat", null)?.toDoubleOrNull() else null,
+            customLongitude = if (prefs.contains("custom_lon")) prefs.getString("custom_lon", null)?.toDoubleOrNull() else null,
+            customTimeZone = prefs.getString("custom_tz", null)
         )
     }
 
@@ -85,5 +93,8 @@ object PrayerSettingsStore {
             .putInt("adjust_maghrib", settings.maghribAdjustment)
             .putInt("adjust_isha", settings.ishaAdjustment)
             .putBoolean("reminders_enabled", settings.remindersEnabled)
+            .putString("custom_lat", settings.customLatitude?.toString())
+            .putString("custom_lon", settings.customLongitude?.toString())
+            .putString("custom_tz", settings.customTimeZone)
             .commit()
 }
