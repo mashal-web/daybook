@@ -86,7 +86,8 @@ class BudgetCalculatorTest {
     @Test fun monthlyBudgetCalculatesRolloverAndRemainingAmount() {
         val limit = MonthlyBudgetLimit("nov-2026", period, 50_000L, rolloverEnabled = true, openingRolloverMinor = 5_000L)
         assertEquals(35_000L, limit.availableMinor(20_000L))
-        assertEquals(30_000L, limit.availableMinor(20_000L) - 5_000L)
+        val withoutRollover = MonthlyBudgetLimit("dec-2026", period, 50_000L, rolloverEnabled = false, openingRolloverMinor = 5_000L)
+        assertEquals(30_000L, withoutRollover.availableMinor(20_000L))
     }
 
     @Test fun savingsGoalProgressIsBounded() {
