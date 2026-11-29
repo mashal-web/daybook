@@ -105,4 +105,19 @@ object BudgetCalculator {
             refund.currencyCode == originalExpense.currencyCode && refund.date >= originalExpense.date &&
             refund.amountMinor <= originalExpense.amountMinor
     }
+
+    /** Validates references and aggregate refund totals, not just each refund in isolation. */
+    fun validateRefunds(transactions: Iterable<BudgetTransaction>): Boolean {
+        val values = transactions.toList()
+        val expenses = values.filter { it.type == BudgetTransactionType.EXPENSE }.associateBy { it.id }
+        val refunds = values.filter { it.type == BudgetTransactionType.REFUND }
+        if (refunds.any { refund ->
+                val original = expenses[refund.relatedTransactionId] ?: return@any true
+                !validateRefund(refund, original)
+            }) return false
+        return refunds.groupBy { it.relatedTransactionId }.all { (originalId, linked) ->
+            val original = expenses[originalId] ?: return@all false
+            linked.sumOf { it.amountMinor } <= original.amountMinor
+        }
+    }
 }
