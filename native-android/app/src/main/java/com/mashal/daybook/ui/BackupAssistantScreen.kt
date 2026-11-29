@@ -21,6 +21,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import org.json.JSONArray
 import org.json.JSONObject
@@ -43,6 +45,9 @@ internal object DaybookBackup {
     private val versionThreePreferenceFiles = listOf("daybook_local_data", "daybook_personal_v1", "daybook_profile_v1", "daybook_budget_v1")
     private const val FORMAT = "daybook-backup"
     private const val VERSION = 4
+
+    fun exportEncrypted(context: Context, passphrase: String): String =
+        DaybookBackupCrypto.encrypt(export(context), passphrase)
 
     fun export(context: Context): String {
         val root = JSONObject()
@@ -146,21 +151,31 @@ fun BackupAssistantScreen() {
     val status = remember { mutableStateOf("Your data stays on this device unless you export a backup.") }
     val showRestoreConfirm = remember { mutableStateOf(false) }
     val pendingRestore = remember { mutableStateOf<String?>(null) }
+    val showExportPassword = remember { mutableStateOf(false) }
+    val exportPassword = remember { mutableStateOf("") }
+    val exportPasswordConfirm = remember { mutableStateOf("") }
+    val showRestorePassword = remember { mutableStateOf(false) }
+    val pendingEncryptedRestore = remember { mutableStateOf<String?>(null) }
+    val restorePassword = remember { mutableStateOf("") }
+    val showCsvWarning = remember { mutableStateOf(false) }
 
     val exportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json")
+        ActivityResultContracts.CreateDocument("application/octet-stream")
     ) { uri ->
         if (uri != null) {
             runCatching {
+                val encrypted = DaybookBackup.exportEncrypted(context, exportPassword.value)
                 context.contentResolver.openOutputStream(uri)?.use { stream ->
-                    stream.write(DaybookBackup.export(context).toByteArray(Charsets.UTF_8))
+                    stream.write(encrypted.toByteArray(Charsets.UTF_8))
                 } ?: error("Could not open the selected file.")
             }.onSuccess {
-                status.value = "Backup exported successfully."
+                status.value = "Password-encrypted backup exported."
             }.onFailure {
-                status.value = "Backup export failed: ${it.message ?: "unknown error"}"
+                status.value = "Backup export failed. Check the selected destination and try again."
             }
         }
+        exportPassword.value = ""
+        exportPasswordConfirm.value = ""
     }
     val csvExportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/csv")
@@ -188,13 +203,20 @@ fun BackupAssistantScreen() {
     ) { uri ->
         if (uri != null) {
             runCatching {
-                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                val raw = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
                     ?: error("Could not read the selected file.")
+                require(raw.length <= 25 * 1024 * 1024) { "Backup file is too large." }
+                raw
             }.onSuccess { raw ->
-                pendingRestore.value = raw
-                showRestoreConfirm.value = true
+                if (DaybookBackupCrypto.isEncrypted(raw)) {
+                    pendingEncryptedRestore.value = raw
+                    showRestorePassword.value = true
+                } else {
+                    pendingRestore.value = raw
+                    showRestoreConfirm.value = true
+                }
             }.onFailure {
-                status.value = "Could not read backup: ${it.message ?: "unknown error"}"
+                status.value = "Could not read backup. The file may be damaged or too large."
             }
         }
     }
@@ -215,18 +237,18 @@ fun BackupAssistantScreen() {
                         tint = MaterialTheme.colorScheme.primary)
                     Text("Manual backup", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                 }
-                Text("Export tasks, planner events, projects, semesters, courses, class timetables, attendance, assessments, habits, routines, focus sessions, sleep logs, wellbeing notes, prayer settings, budget transactions, categories, profile and theme preferences to a JSON file. Restore replaces the included Daybook records on this device.",
+                Text("Export your Daybook records into a password-encrypted backup. Use a strong password you can keep safe; Daybook never stores or sends it. Restore replaces the records included in the backup.",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Button(onClick = { exportLauncher.launch("daybook-backup.json") }, modifier = Modifier.fillMaxWidth()) {
+                Button(onClick = { showExportPassword.value = true }, modifier = Modifier.fillMaxWidth()) {
                     androidx.compose.material3.Icon(Icons.Outlined.CloudUpload, contentDescription = null)
-                    Text("  Export backup")
+                    Text("  Export encrypted backup")
                 }
                 OutlinedButton(onClick = { importLauncher.launch(arrayOf("application/json", "text/json", "*/*")) },
                     modifier = Modifier.fillMaxWidth()) {
                     androidx.compose.material3.Icon(Icons.Outlined.CloudDownload, contentDescription = null)
                     Text("  Choose backup to restore")
                 }
-                OutlinedButton(onClick = { csvExportLauncher.launch("daybook-budget.csv") },
+                OutlinedButton(onClick = { showCsvWarning.value = true },
                     modifier = Modifier.fillMaxWidth()) {
                     Text("  Export budget transactions (CSV)")
                 }
@@ -247,11 +269,127 @@ fun BackupAssistantScreen() {
         }
     }
 
+    if (showExportPassword.value) {
+        AlertDialog(
+            onDismissRequest = {
+                showExportPassword.value = false
+                exportPassword.value = ""
+                exportPasswordConfirm.value = ""
+            },
+            title = { Text("Protect your backup") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Choose a password with at least 12 characters. You must remember it: Daybook cannot recover it.")
+                    OutlinedTextField(
+                        value = exportPassword.value,
+                        onValueChange = { exportPassword.value = it },
+                        label = { Text("Backup password") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = exportPasswordConfirm.value,
+                        onValueChange = { exportPasswordConfirm.value = it },
+                        label = { Text("Confirm password") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = exportPassword.value.length >= 12 &&
+                        exportPassword.value == exportPasswordConfirm.value,
+                    onClick = {
+                        showExportPassword.value = false
+                        exportLauncher.launch("daybook-backup.encrypted")
+                    }
+                ) { Text("Choose save location") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showExportPassword.value = false
+                    exportPassword.value = ""
+                    exportPasswordConfirm.value = ""
+                }) { Text("Cancel") }
+            }
+        )
+    }
+
+    if (showRestorePassword.value) {
+        AlertDialog(
+            onDismissRequest = {
+                showRestorePassword.value = false
+                pendingEncryptedRestore.value = null
+                restorePassword.value = ""
+            },
+            title = { Text("Unlock backup") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Enter the password used when this backup was exported.")
+                    OutlinedTextField(
+                        value = restorePassword.value,
+                        onValueChange = { restorePassword.value = it },
+                        label = { Text("Backup password") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = restorePassword.value.isNotEmpty(),
+                    onClick = {
+                        runCatching {
+                            DaybookBackupCrypto.decrypt(
+                                pendingEncryptedRestore.value ?: error("No encrypted backup selected."),
+                                restorePassword.value
+                            )
+                        }.onSuccess { plaintext ->
+                            pendingRestore.value = plaintext
+                            showRestorePassword.value = false
+                            showRestoreConfirm.value = true
+                            status.value = "Backup unlocked. Review the replacement confirmation."
+                        }.onFailure {
+                            status.value = it.message ?: "Could not unlock backup."
+                        }
+                        restorePassword.value = ""
+                        pendingEncryptedRestore.value = null
+                    }
+                ) { Text("Unlock") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showRestorePassword.value = false
+                    pendingEncryptedRestore.value = null
+                    restorePassword.value = ""
+                }) { Text("Cancel") }
+            }
+        )
+    }
+
+    if (showCsvWarning.value) {
+        AlertDialog(
+            onDismissRequest = { showCsvWarning.value = false },
+            title = { Text("Export readable CSV?") },
+            text = { Text("CSV files are not encrypted. They contain financial details and notes that can be read by anyone with access to the file. Continue only if you can protect the selected destination.") },
+            confirmButton = {
+                Button(onClick = {
+                    showCsvWarning.value = false
+                    csvExportLauncher.launch("daybook-budget.csv")
+                }) { Text("Export CSV") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCsvWarning.value = false }) { Text("Cancel") }
+            }
+        )
+    }
+
     if (showRestoreConfirm.value) {
         AlertDialog(
             onDismissRequest = { showRestoreConfirm.value = false; pendingRestore.value = null },
             title = { Text("Replace Daybook data?") },
-            text = { Text("Restoring this backup will replace the current Daybook records covered by the backup. Export your current data first if you may need it.") },
+            text = { Text("Restoring will replace the Daybook records covered by this backup. Older unencrypted backups may contain readable personal and financial data. Export your current data first if you may need it.") },
             confirmButton = {
                 Button(onClick = {
                     val raw = pendingRestore.value
