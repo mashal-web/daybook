@@ -58,10 +58,16 @@
 
 **Remaining phase-5 verification:** run JVM tests, Android APK assembly and emulator UI tests; verify legacy-course migration, semester/course persistence, timetable conflict checks, attendance/assessment calculations, GPA against official university grade points, sleep overnight calculations and backup/restore round-trip on a physical device. SharedPreferences JSON remains the current local MVP store.
 
-## Phase 6 — Backup and portability
+## Phase 6 — Backup and portability (implementation complete; CI and device verification required)
 
-- Versioned backup/restore with preflight validation and recovery tests.
-- Optional CSV budget export; no automatic cloud sync.
+- Preserve version-4 JSON backups and import compatibility for versions 1–3; no unnecessary format-version bump.
+- Decode every required preference store and reject unsupported formats, versions, missing stores or unsupported values before modifying local data.
+- Retain a pre-restore snapshot and attempt rollback across every included SharedPreferences file if a commit fails; surface rollback failures as suppressed errors.
+- Add emulator recovery tests proving malformed/incomplete backups leave current data untouched, plus version/format rejection tests.
+- Add optional UTF-8 CSV export of budget transactions through Android's document picker. Export includes date, type, exact decimal amount, currency, category/account labels, transfer endpoints, refund reference and notes; fields use RFC 4180 quote escaping and deterministic date/ID ordering.
+- Keep backups and exports user initiated and local; no automatic cloud sync or external upload.
+
+**Remaining phase-6 verification:** run JVM tests, APK and Android test APK assembly, emulator recovery tests, and manually export/open a CSV with commas, quotes, refunds and transfers on a physical device. Existing JSON backups remain unencrypted; users must protect exported files.
 
 ## Phase 7 — Polish and release
 
