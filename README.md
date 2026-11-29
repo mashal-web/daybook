@@ -1,61 +1,54 @@
 # Daybook
 
-A native Android personal, academic and productivity workspace built with Kotlin and Jetpack Compose.
+Daybook is a local-first personal, academic and productivity app. This repository preserves the existing web/PWA application and adds a native Android implementation.
+
+## Platforms
+
+- **Web/PWA:** existing HTML, CSS and JavaScript application at the repository root. It retains the installable/offline web experience and existing browser verification scripts.
+- **Native Android:** Kotlin and Jetpack Compose application in `native-android/`. This is a separate implementation; it does not replace the PWA source.
 
 ## Product principles
 
-- Android-first and offline-first.
-- Material 3 interface with light and dark themes.
-- Local user-controlled data; no automatic cloud synchronization.
+- Offline-first and user-controlled local data.
+- No automatic cloud synchronization.
 - Manual backup and restore.
-- No preloaded personal records or demo data.
+- No preloaded personal records or fabricated activity.
+- Material 3 light/dark themes in the native Android app.
 
-## Implemented modules
+## Native Android modules
 
-- **Home and profile:** editable display name, personalized greeting and persistent theme preference.
-- **Planner:** internal calendar events, month/week/day navigation, all-day and timed events, overlap warnings, optional reminders and manual export through Android's calendar app chooser.
-- **Tasks:** locally stored tasks with due-date validation.
-- **Budget:** PKR transactions, income, expenses, transfers, refunds, accounts, categories, monthly/category limits, recurring rules and savings goals.
-- **Prayer:** Adhan-based calculations, supported Pakistani cities, optional approximate device location, calculation method and Hanafi/Shafi settings, offsets and optional reminders.
-- **Personal systems:** habits, routines, focus timer and basic focus history.
-- **Backup:** versioned, user-initiated local export and restore.
+- Home/profile with editable display name and saved theme preference.
+- Planner with timed and all-day events, overlap warnings, optional reminders and manual calendar-app export.
+- Tasks with due-date validation.
+- Budget with PKR income, expenses, transfers, refunds, accounts, categories, limits, recurring rules and savings goals.
+- Prayer calculations, supported Pakistani cities, optional approximate device location, Hanafi/Shafi settings, offsets and optional reminders.
+- Habits, routines, focus timer and basic focus history.
+- Versioned, user-initiated backup and restore.
 
-## Important limitations
+## Known limitations
 
-- Google Calendar support is currently a manual one-way export using Android's calendar insertion intent. Direct Google account OAuth, import and bidirectional/background sync are not implemented.
-- Prayer and calendar alarms use Android's inexact scheduling APIs and can be delayed by battery management. Compare prayer times with a trusted local timetable.
-- Focus history currently records completed sessions; durable recovery of an interrupted timer and the full requested analytics/streak calendar remain future work.
-- Budget and backup persistence currently use versioned SharedPreferences JSON. This is not a relational database and multi-store restore is not atomic.
-- Device-specific permission, reboot, alarm and restore behavior still requires physical-device testing.
-- This project is a debug-stage build, not a signed Play Store release.
+- Native Google Calendar support is a manual one-way export through Android's calendar intent. OAuth, import and bidirectional sync are not implemented.
+- Prayer and calendar alarms use inexact Android scheduling and may be delayed by battery management.
+- Focus history records completed sessions; interrupted timer recovery and the full requested analytics/streak calendar remain incomplete.
+- Native budget and backup storage use versioned SharedPreferences JSON; this is not a relational database and multi-store restore is not atomic.
+- Permission, reboot, alarm and restore flows still require physical-device verification.
+- The Android project is a debug-stage build, not a signed Play Store release.
 
-See [Product Requirements](docs/PRODUCT_REQUIREMENTS.md) and [Implementation Roadmap](docs/IMPLEMENTATION_ROADMAP.md) for scope and remaining verification.
+## Build the native Android app
 
-## Android project
-
-Open the native-android directory in Android Studio.
-
-### Build locally
+Open `native-android/` in Android Studio, or run:
 
 ```bash
 gradle -p native-android :app:testDebugUnitTest :app:assembleDebug
 ```
 
-The debug APK is generated at:
+Debug APK output:
 
-native-android/app/build/outputs/apk/debug/app-debug.apk
+`native-android/app/build/outputs/apk/debug/app-debug.apk`
 
-## Repository layout
+## Documentation
 
-```text
-native-android/
-  app/
-    src/main/
-      java/com/mashal/daybook/
-      AndroidManifest.xml
-  build.gradle.kts
-  settings.gradle.kts
-docs/
-  PRODUCT_REQUIREMENTS.md
-  IMPLEMENTATION_ROADMAP.md
-```
+- [Native Android README](native-android/README.md)
+- [Product requirements](docs/PRODUCT_REQUIREMENTS.md)
+- [Implementation roadmap](docs/IMPLEMENTATION_ROADMAP.md)
+- Existing web/PWA implementation and release documentation remain in the repository.
