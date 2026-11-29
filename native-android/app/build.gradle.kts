@@ -11,13 +11,39 @@ android {
         applicationId = "com.mashal.daybook"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = providers.gradleProperty("daybookVersionCode").orNull?.toIntOrNull() ?: 1
+        versionName = providers.gradleProperty("daybookVersionName").orNull ?: "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildFeatures {
         compose = true
+    }
+
+    signingConfigs {
+        create("release") {
+            storeFile = providers.environmentVariable("DAYBOOK_RELEASE_KEYSTORE_PATH").orNull?.let(::file)
+            storePassword = providers.environmentVariable("DAYBOOK_RELEASE_STORE_PASSWORD").orNull
+            keyAlias = providers.environmentVariable("DAYBOOK_RELEASE_KEY_ALIAS").orNull
+            keyPassword = providers.environmentVariable("DAYBOOK_RELEASE_KEY_PASSWORD").orNull
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfig = signingConfigs.getByName("release")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
+    }
+
+    lint {
+        abortOnError = true
+        checkReleaseBuilds = true
     }
 
     compileOptions {
