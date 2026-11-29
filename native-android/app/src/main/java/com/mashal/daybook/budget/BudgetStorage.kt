@@ -15,6 +15,7 @@ object BudgetStorage {
     private const val LIMITS = "category_budgets_v1"
     private const val RECURRING = "recurring_v1"
     private const val GOALS = "savings_goals_v1"
+    private const val MONTHLY_LIMITS = "monthly_budgets_v1"
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private fun read(context: Context, key: String): JSONArray = JSONArray(prefs(context).getString(key, "[]") ?: "[]")
@@ -80,6 +81,22 @@ object BudgetStorage {
     }
     fun saveRecurring(context: Context, values: List<RecurringBudgetTransaction>) {
         val a=JSONArray(); values.forEach { v -> a.put(JSONObject().apply { put("id",v.id);put("type",v.type.name);put("amountMinor",v.amountMinor);put("currencyCode",v.currencyCode);put("categoryId",v.categoryId);put("frequency",v.frequency.name);put("startsOn",v.startsOn.toString());put("endsOn",v.endsOn?.toString());put("nextDueDate",v.nextDueDate.toString());put("isActive",v.isActive);put("accountId",v.accountId) }) }; write(context,RECURRING,a)
+    }
+    fun loadMonthlyBudgets(context: Context): List<MonthlyBudgetLimit> {
+        val a = read(context, MONTHLY_LIMITS); val out = mutableListOf<MonthlyBudgetLimit>()
+        a.objects { out += MonthlyBudgetLimit(it.getString("id"), YearMonth.parse(it.getString("period")),
+            it.getLong("limitMinor"), it.optBoolean("rolloverEnabled", false),
+            it.optLong("openingRolloverMinor", 0L), it.optString("currencyCode", "PKR")) }
+        return out
+    }
+    fun saveMonthlyBudgets(context: Context, values: List<MonthlyBudgetLimit>) {
+        val a = JSONArray()
+        values.forEach { v -> a.put(JSONObject().apply {
+            put("id", v.id); put("period", v.period.toString()); put("limitMinor", v.limitMinor)
+            put("rolloverEnabled", v.rolloverEnabled); put("openingRolloverMinor", v.openingRolloverMinor)
+            put("currencyCode", v.currencyCode)
+        }) }
+        write(context, MONTHLY_LIMITS, a)
     }
     fun loadSavingsGoals(context: Context): List<SavingsGoal> {
         val a=read(context,GOALS); val out=mutableListOf<SavingsGoal>()
