@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Switch
 import android.Manifest
+import android.location.LocationManager
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -42,6 +43,7 @@ import com.mashal.daybook.prayer.PrayerLocations
 import com.mashal.daybook.prayer.PrayerSettings
 import com.mashal.daybook.prayer.PrayerSettingsStore
 import com.mashal.daybook.prayer.PrayerReminderScheduler
+import com.mashal.daybook.prayer.DevicePrayerLocation
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.ZoneId
@@ -56,7 +58,7 @@ fun AutomaticPrayerPanel() {
     var methodMenu by remember { mutableStateOf(false) }
     var monthlyView by remember { mutableStateOf(false) }
     var showAdjustments by remember { mutableStateOf(false) }
-    var reminderMessage by remember { mutableStateOf("") }
+    var reminderMessage by remember { mutableStateOf("") }\n    var locationMessage by remember { mutableStateOf("") }\n    val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->\n        if (granted) DevicePrayerLocation.request(context) { location, error ->\n            if (location != null) update(settings.copy(locationId = "device", customLatitude = location.latitude, customLongitude = location.longitude, customTimeZone = location.timeZone))\n            locationMessage = error ?: "Using approximate device location."\n        } else locationMessage = "Location permission was denied. You can select a city manually."\n    }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) update(settings.copy(remindersEnabled = true))
         else reminderMessage = "Allow notifications in Android settings to receive prayer reminders."
