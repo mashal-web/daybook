@@ -29,7 +29,7 @@ class PrayerCalculatorTest {
     fun calculationMethodCanBeChanged() {
         val karachi = PrayerCalculator.calculate(date, PrayerSettings(calculationMethod = CalculationMethod.KARACHI))
         val mwl = PrayerCalculator.calculate(date, PrayerSettings(calculationMethod = CalculationMethod.MUSLIM_WORLD_LEAGUE))
-        assertNotEquals(karachi.first { it.name == "Fajr" }.epochMillis, mwl.first { it.name == "Fajr" }.epochMillis)
+        assertNotEquals(karachi.first { it.name == "Isha" }.epochMillis, mwl.first { it.name == "Isha" }.epochMillis)
     }
 
     @Test
