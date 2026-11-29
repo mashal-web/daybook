@@ -79,6 +79,7 @@ fun BudgetScreen(modifier: Modifier = Modifier) {
     var showGoalDialog by remember { mutableStateOf(false) }
     var showAccountDialog by remember { mutableStateOf(false) }
     var showRecurringDialog by remember { mutableStateOf(false) }
+    var goalToAdjust by remember { mutableStateOf<SavingsGoal?>(null) }
     var saveError by remember { mutableStateOf<String?>(null) }
     val loadError = listOf(transactionLoad, categoryLoad, accountLoad, limitLoad, goalLoad, recurringLoad)
         .firstNotNullOfOrNull { it.exceptionOrNull()?.message }
@@ -171,17 +172,21 @@ fun BudgetScreen(modifier: Modifier = Modifier) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(goal.title, fontWeight = FontWeight.SemiBold)
                         Text("${goal.progressPercent}% · ${money(goal.savedMinor)} saved · ${money(goal.remainingMinor)} remaining")
-                        TextButton(onClick = {
-                            val updated = goals.map { if (it.id == goal.id) it.copy(savedMinor = it.savedMinor + 1_000L) else it }
-                            runCatching { BudgetStorage.saveSavingsGoals(context, updated) }.onSuccess {
-                                goals.clear(); goals.addAll(updated)
-                            }.onFailure { saveError = "Goal update failed: ${it.message}" }
-                        }) { Text("Add Rs 10 contribution") }
+                        TextButton(onClick = { goalToAdjust = goal }) { Text("Add / withdraw") }
                     }
                 }
             }
             item {
                 SectionHeader("Recurring rules") { showRecurringDialog = true }
+                TextButton(onClick = {
+                    val generated = recurring.flatMap { rule ->
+                        BudgetCalculator.recurringOccurrences(rule, rule.nextDueDate, LocalDate.now())
+                    }
+                    val existingIds = transactions.map { it.id }.toSet()
+                    val additions = generated.filterNot { it.id in existingIds }
+                    if (additions.isNotEmpty()) persistTransactions(additions + transactions.toList())
+                    saveError = if (additions.isEmpty()) "No new recurring transactions are due." else "Added ${additions.size} recurring transaction(s)."
+                }) { Text("Generate due transactions") }
                 if (recurring.isEmpty()) Text("No recurring income or expenses configured.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             items(recurring, key = { "recurring-${it.id}" }) { rule ->
@@ -266,6 +271,14 @@ fun BudgetScreen(modifier: Modifier = Modifier) {
         runCatching { BudgetStorage.saveRecurring(context, updated) }.onSuccess { recurring.clear(); recurring.addAll(updated); showRecurringDialog = false }
             .onFailure { saveError = "Recurring rule save failed: ${it.message}" }
     }
+    goalToAdjust?.let { goal ->
+        GoalAdjustmentDialog(goal, onDismiss = { goalToAdjust = null }) { delta ->
+            val updated = goals.map { if (it.id == goal.id) it.copy(savedMinor = (it.savedMinor + delta).coerceAtLeast(0L)) else it }
+            runCatching { BudgetStorage.saveSavingsGoals(context, updated) }.onSuccess {
+                goals.clear(); goals.addAll(updated); goalToAdjust = null
+            }.onFailure { saveError = "Goal update failed: ${it.message}" }
+        }
+    }
 }
 
 @Composable
@@ -311,7 +324,11 @@ private fun TransactionDialog(
     val date = runCatching { LocalDate.parse(dateText) }.getOrNull()
     val validDetails = when (type) {
         BudgetTransactionType.TRANSFER -> fromAccountId.isNotBlank() && toAccountId.isNotBlank() && fromAccountId != toAccountId
-        BudgetTransactionType.REFUND -> relatedId.isNotBlank() && accountId.isNotBlank() && categoryId.isNotBlank()
+        BudgetTransactionType.REFUND -> {
+            val original = refundable.firstOrNull { it.id == relatedId }
+            original != null && accountId.isNotBlank() && categoryId.isNotBlank() &&
+                amount != null && amount <= original.amountMinor
+        }
         else -> categoryId.isNotBlank() && accountId.isNotBlank()
     }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(if (initial == null) "Add transaction" else "Edit transaction") }, text = {
@@ -405,6 +422,28 @@ private fun LimitDialog(categories: List<BudgetCategory>, month: YearMonth, onDi
     }, confirmButton = { Button(enabled = amount != null && amount >= 0L && category.isNotBlank(),
         onClick = { onSave(category, amount!!, rollover) }) { Text("Save limit") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
+}
+
+@Composable
+private fun GoalAdjustmentDialog(goal: SavingsGoal, onDismiss: () -> Unit, onApply: (Long) -> Unit) {
+    var amountText by remember { mutableStateOf("") }
+    var withdraw by remember { mutableStateOf(false) }
+    val amount = runCatching { BigDecimal(amountText).movePointRight(2).setScale(0, RoundingMode.UNNECESSARY).longValueExact() }.getOrNull()
+    AlertDialog(onDismissRequest = onDismiss, title = { Text("Update ${goal.title}") }, text = {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(!withdraw, { withdraw = false }, label = { Text("Contribution") })
+                FilterChip(withdraw, { withdraw = true }, label = { Text("Withdrawal") })
+            }
+            OutlinedTextField(amountText, { amountText = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                label = { Text("Amount (PKR)") })
+            Text("Current saved amount: ${money(goal.savedMinor)}")
+            if (withdraw && amount != null && amount > goal.savedMinor) Text("Withdrawal exceeds saved amount.", color = MaterialTheme.colorScheme.error)
+        }
+    }, confirmButton = {
+        Button(enabled = amount != null && amount > 0L && (!withdraw || amount <= goal.savedMinor),
+            onClick = { onApply(if (withdraw) -amount!! else amount!!) }) { Text("Apply") }
+    }, dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
 }
 
 @Composable
