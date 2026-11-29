@@ -11,8 +11,6 @@ import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.mashal.daybook.MainActivity
-import java.time.LocalDate
-import java.time.LocalTime
 import java.time.ZoneId
 
 internal object CalendarReminderScheduler {
@@ -20,12 +18,7 @@ internal object CalendarReminderScheduler {
 
     fun schedule(context: Context, event: PlannerEvent) {
         cancel(context, event.id)
-        val minutes = event.reminderMinutes ?: return
-        if (minutes <= 0) return
-        val date = runCatching { LocalDate.parse(event.date) }.getOrNull() ?: return
-        val base = if (event.startTime.isBlank()) date.atTime(9, 0)
-            else date.atTime(runCatching { LocalTime.parse(event.startTime) }.getOrNull() ?: return)
-        val trigger = base.minusMinutes(minutes.toLong()).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val trigger = CalendarEventRules.reminderEpochMillis(event, ZoneId.systemDefault()) ?: return
         if (trigger <= System.currentTimeMillis()) return
 
         val intent = Intent(context, CalendarReminderReceiver::class.java)
