@@ -50,17 +50,22 @@ import java.util.Locale
 import java.util.UUID
 
 @Composable
-fun BudgetScreen() {
+fun BudgetScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val transactions = remember { mutableStateListOf<BudgetTransaction>().apply { addAll(BudgetStorage.loadTransactions(context)) } }
-    val categories = remember { mutableStateListOf<BudgetCategory>().apply { addAll(BudgetStorage.loadCategories(context)) } }
+    val transactionLoad = remember { runCatching { BudgetStorage.loadTransactions(context) } }
+    val categoryLoad = remember { runCatching { BudgetStorage.loadCategories(context) } }
+    val transactions = remember { mutableStateListOf<BudgetTransaction>().apply { addAll(transactionLoad.getOrDefault(emptyList())) } }
+    val categories = remember { mutableStateListOf<BudgetCategory>().apply { addAll(categoryLoad.getOrDefault(BudgetStorage.defaultCategories())) } }
     var showEditor by remember { mutableStateOf(false) }
     var month by remember { mutableStateOf(YearMonth.now()) }
     var saveError by remember { mutableStateOf<String?>(null) }
+    val loadError = transactionLoad.exceptionOrNull()?.message ?: categoryLoad.exceptionOrNull()?.message
     val monthly = transactions.filter { YearMonth.from(it.date) == month }
     val summary = BudgetCalculator.monthlySummary(monthly, month)
 
-    Scaffold(floatingActionButton = { FloatingActionButton(onClick = { showEditor = true }) { Icon(Icons.Outlined.Add, "Add transaction") } }) { padding ->
+    Scaffold(modifier = modifier, floatingActionButton = {
+        if (loadError == null) FloatingActionButton(onClick = { showEditor = true }) { Icon(Icons.Outlined.Add, "Add transaction") }
+    }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 18.dp),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 18.dp, bottom = 100.dp),
             verticalArrangement = Arrangement.spacedBy(13.dp)) {
@@ -93,6 +98,10 @@ fun BudgetScreen() {
                 }
             }
             item { Text("Transactions", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
+            if (loadError != null) item {
+                Text("Saved budget data could not be read. Your original data has been left untouched. Export a backup or recover the file before adding transactions. Details: " + loadError,
+                    color = MaterialTheme.colorScheme.error)
+            }
             if (saveError != null) item { Text(saveError!!, color = MaterialTheme.colorScheme.error) }
             val visible = monthly.sortedByDescending { it.date }
             if (visible.isEmpty()) item {
@@ -120,7 +129,7 @@ fun BudgetScreen() {
         }
     }
 
-    if (showEditor) TransactionDialog(categories.toList(), onDismiss = { showEditor = false }) { type, amount, category, date, note ->
+    if (showEditor && loadError == null) TransactionDialog(categories.toList(), onDismiss = { showEditor = false }) { type, amount, category, date, note ->
         val tx = BudgetTransaction(UUID.randomUUID().toString(), type, amount, "PKR", date, category, accountId = "cash", note = note)
         val updated = listOf(tx) + transactions.toList()
         runCatching { BudgetStorage.saveTransactions(context, updated) }.onSuccess {
