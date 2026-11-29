@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
@@ -7,7 +7,7 @@
         android:label="Daybook"
         android:supportsRtl="true"
         android:theme="@style/DaybookAppTheme">
-        <activity
+        <receiver android:name=".prayer.PrayerAlarmReceiver" android:exported="false" />\n        <receiver android:name=".prayer.PrayerBootReceiver" android:enabled="true" android:exported="false">\n            <intent-filter>\n                <action android:name="android.intent.action.BOOT_COMPLETED" />\n            </intent-filter>\n        </receiver>\n        <activity
             android:name=".MainActivity"
             android:exported="true">
             <intent-filter>
