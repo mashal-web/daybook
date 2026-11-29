@@ -293,6 +293,7 @@ fun PlannerScreen() {
 @Composable
 private fun PlannerEventDialog(event: PlannerEvent?, existingEvents: List<PlannerEvent>, onDismiss: () -> Unit,
     onSave: (String, String, String, String, String, Int?) -> Unit) {
+    val context = LocalContext.current
     var title by remember(event?.id) { mutableStateOf(event?.title.orEmpty()) }
     var date by remember(event?.id) { mutableStateOf(event?.date ?: LocalDate.now().toString()) }
     var start by remember(event?.id) { mutableStateOf(event?.startTime.orEmpty()) }
@@ -305,7 +306,7 @@ private fun PlannerEventDialog(event: PlannerEvent?, existingEvents: List<Planne
     }
     fun chooseReminder(minutes: Int) {
         if (minutes > 0 && Build.VERSION.SDK_INT >= 33 &&
-            ContextCompat.checkSelfPermission(LocalContext.current, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             pendingReminder = minutes
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else reminder = minutes
