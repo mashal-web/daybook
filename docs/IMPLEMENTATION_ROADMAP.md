@@ -25,9 +25,15 @@
 
 **Remaining phase-3 verification:** pass Android build and emulator tests; verify permission denial, location provider unavailable, timezone/date changes and notification delivery; compare times against trusted local timetables. Do not mark complete until CI and device QA pass.
 
-## Phase 4 — Internal calendar and Google Calendar
-- Offline month/week/day calendar, event CRUD and reminders.
-- Optional Google Calendar integration with explicit account and sync semantics.
+## Phase 4 — Internal calendar and Google Calendar (implementation in progress)
+- Replaced the chronological-only Planner list with offline month, week and day views.
+- Monday-first month grid, week navigation, day navigation, selected-day agenda and event markers.
+- Existing event records retain their current JSON schema; no event migration is required.
+- Calendar storage now reports malformed data and disables writes rather than silently treating corrupt records as an empty calendar.
+- Save operations use synchronous commit checks; failed mutations are rolled back in UI state.
+- Added unit tests for month-grid and week-date calculations.
+
+**Remaining phase-4 work:** calendar reminders with reboot/time-change rescheduling; calendar event conflict and all-day semantics; optional device-calendar/Google Calendar account selection with explicit read/write permission and one-way/manual sync choices; persistence, restore and emulator UI tests. Do not claim Google Calendar integration until it is implemented and verified.
 
 ## Phase 5 — Academic and personal systems
 - Courses, semesters, timetable, attendance, assessments and GPA.
