@@ -38,7 +38,9 @@ Open **Work → Backup & AI**.
 - Manual selection of supported Pakistani cities or optional approximate device location (coarse location permission only).
 - Hanafi/Shafi Asr selection, calculation method selection and per-prayer minute adjustments.
 - Daily and 30-day timetable, next-prayer countdown and opt-in notifications.
-- Reminder alarms are rescheduled after device boot, date changes and timezone changes. Android may delay inexact alarms; notification delivery depends on the user's notification permission and device settings.
+- Reminder alarms are rescheduled after device boot, date changes, manual clock changes and timezone changes. Device-location settings refresh their timezone when the system timezone changes; manually selected cities keep their own timezone.
+- Reminder planning excludes sunrise, orders future prayers chronologically, and rolls forward to the next day's Fajr. Automated JVM tests cover ordering, exact-time boundaries, day rollover and location-timezone date selection.
+- Android may delay inexact alarms; notification delivery depends on the user's notification permission and device settings.
 - Prayer times can differ from a local mosque timetable; users should compare and adjust them where needed.
 
 ## AI status
