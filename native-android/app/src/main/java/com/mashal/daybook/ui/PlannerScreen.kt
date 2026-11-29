@@ -1,6 +1,9 @@
 package com.mashal.daybook.ui
 
 import android.content.Context
+import android.content.Intent
+import android.provider.CalendarContract
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -232,6 +235,26 @@ fun PlannerScreen() {
                                     if (!persist()) { events.clear(); events.addAll(old) } else CalendarReminderScheduler.cancel(context, event.id)
                                 }) { Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete event",
                                     tint = MaterialTheme.colorScheme.error) }
+                                TextButton(onClick = {
+                                    runCatching {
+                                        val date = LocalDate.parse(event.date)
+                                        val zone = java.time.ZoneId.systemDefault()
+                                        val allDay = event.startTime.isBlank()
+                                        val begin = if (allDay) date.atStartOfDay(zone).toInstant().toEpochMilli()
+                                            else date.atTime(java.time.LocalTime.parse(event.startTime)).atZone(zone).toInstant().toEpochMilli()
+                                        val end = if (allDay) date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+                                            else date.atTime(java.time.LocalTime.parse(event.endTime)).atZone(zone).toInstant().toEpochMilli()
+                                        val insert = Intent(Intent.ACTION_INSERT).setData(CalendarContract.Events.CONTENT_URI)
+                                            .putExtra(CalendarContract.Events.TITLE, event.title)
+                                            .putExtra(CalendarContract.Events.DESCRIPTION, event.details)
+                                            .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, begin)
+                                            .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, end)
+                                            .putExtra(CalendarContract.Events.ALL_DAY, allDay)
+                                        context.startActivity(Intent.createChooser(insert, "Choose a calendar"))
+                                    }.onFailure {
+                                        Toast.makeText(context, "No compatible calendar app is available.", Toast.LENGTH_LONG).show()
+                                    }
+                                }) { Text("Export") }
                             }
                         }
                     }
