@@ -6,6 +6,11 @@ on:
       - rebuild/android-native
       - 'phase-2/**'
       - 'phase-3/**'
+      - 'phase-4/**'
+      - 'phase-5/**'
+      - 'phase-6/**'
+      - 'phase-7/**'
+      - 'phase-8/**'
     paths:
       - "native-android/**"
       - ".github/workflows/android-native-build.yml"
@@ -52,7 +57,7 @@ jobs:
           gradle-version: "9.6.0"
 
       - name: Assemble debug APK
-        run: gradle -p native-android :app:testDebugUnitTest :app:assembleDebug :app:assembleAndroidTest
+        run: gradle -p native-android :app:testDebugUnitTest :app:lintDebug :app:lintRelease :app:assembleDebug :app:assembleAndroidTest :app:assembleRelease :app:bundleRelease
 
       - name: Enable KVM or allow software emulation
         run: |
@@ -77,7 +82,23 @@ jobs:
           profile: pixel_2
           emulator-boot-timeout: 600
           disable-linux-hw-accel: auto
-          script: gradle -p native-android :app:connectedDebugAndroidTest
+          script: |
+            set -eu
+            gradle -p native-android :app:connectedDebugAndroidTest
+
+            # Install version 1, add a local preference marker, then install version 2
+            # over it. The marker proves app data survives an in-place package upgrade.
+            gradle -p native-android -PdaybookVersionCode=1 -PdaybookVersionName=0.1.0 :app:assembleDebug
+            cp native-android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/daybook-v1.apk"
+            adb install -r "$RUNNER_TEMP/daybook-v1.apk"
+            printf '%s' "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><string name=\"phase7_upgrade_marker\">preserved</string></map>" |
+              adb shell run-as com.mashal.daybook sh -c 'mkdir -p shared_prefs && cat > shared_prefs/daybook_local_data.xml'
+
+            gradle -p native-android -PdaybookVersionCode=2 -PdaybookVersionName=0.1.1 :app:assembleDebug
+            adb install -r native-android/app/build/outputs/apk/debug/app-debug.apk
+            adb shell run-as com.mashal.daybook cat shared_prefs/daybook_local_data.xml |
+              grep -q 'phase7_upgrade_marker.*preserved'
+            echo "Install/upgrade smoke test passed; local preference marker survived."
 
       - name: Upload Android test reports
         if: always()
@@ -90,6 +111,7 @@ jobs:
           if-no-files-found: warn
 
       - name: Upload debug APK
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: daybook-debug-apk
