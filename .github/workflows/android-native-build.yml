@@ -77,6 +77,16 @@ jobs:
           disable-linux-hw-accel: auto
           script: gradle -p native-android :app:connectedDebugAndroidTest
 
+      - name: Upload Android test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daybook-android-test-reports
+          path: |
+            native-android/app/build/reports/
+            native-android/app/build/outputs/androidTest-results/
+          if-no-files-found: warn
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
