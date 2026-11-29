@@ -204,10 +204,9 @@ fun BackupAssistantScreen() {
     ) { uri ->
         if (uri != null) {
             runCatching {
-                val raw = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                    ?: error("Could not read the selected file.")
-                require(raw.length <= 25 * 1024 * 1024) { "Backup file is too large." }
-                raw
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    input.readUtf8Bounded(25 * 1024 * 1024)
+                } ?: error("Could not read the selected file.")
             }.onSuccess { raw ->
                 if (DaybookBackupCrypto.isEncrypted(raw)) {
                     pendingEncryptedRestore.value = raw
