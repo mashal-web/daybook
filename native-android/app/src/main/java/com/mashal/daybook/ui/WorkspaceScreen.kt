@@ -126,6 +126,7 @@ fun WorkspaceScreen() {
     var showingCourses by remember { mutableStateOf(false) }
     var showingPersonal by remember { mutableStateOf(false) }
     var showingBackup by remember { mutableStateOf(false) }
+    var showingBudget by remember { mutableStateOf(false) }
     var editingProject by remember { mutableStateOf<DaybookProject?>(null) }
     var editingCourse by remember { mutableStateOf<AcademicCourse?>(null) }
     var showEditor by remember { mutableStateOf(false) }
@@ -133,7 +134,7 @@ fun WorkspaceScreen() {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
-            if (!showingPersonal && !showingBackup) FloatingActionButton(
+            if (!showingPersonal && !showingBackup && !showingBudget) FloatingActionButton(
                 onClick = {
                     editingProject = null
                     editingCourse = null
@@ -158,10 +159,14 @@ fun WorkspaceScreen() {
                     label = { Text("Academics") }, leadingIcon = { Icon(Icons.Outlined.School, null) })
                 FilterChip(selected = showingPersonal, onClick = { showingPersonal = true; showingBackup = false },
                     label = { Text("Personal") })
-                FilterChip(selected = showingBackup, onClick = { showingBackup = true; showingPersonal = false },
+                FilterChip(selected = showingBackup, onClick = { showingBackup = true; showingPersonal = false; showingBudget = false },
                     label = { Text("Backup & AI") })
+                FilterChip(selected = showingBudget, onClick = { showingBudget = true; showingPersonal = false; showingBackup = false; showingCourses = false },
+                    label = { Text("Budget") })
             }
-            if (showingBackup) {
+            if (showingBudget) {
+                BudgetScreen()
+            } else if (showingBackup) {
                 BackupAssistantScreen()
             } else if (showingPersonal) {
                 PersonalSystemsScreen()
