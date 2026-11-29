@@ -145,7 +145,9 @@ internal object CalendarIcsCodec {
         if ("RRULE" in properties || "RECURRENCE-ID" in properties) return null
         val startProperty = properties["DTSTART"] ?: return null
         val start = runCatching { parseTemporal(startProperty, zone) }.getOrNull() ?: return null
-        val end = properties["DTEND"]?.let { runCatching { parseTemporal(it, zone) }.getOrNull() }
+        val end = if ("DTEND" in properties) {
+            runCatching { parseTemporal(properties.getValue("DTEND"), zone) }.getOrNull() ?: return null
+        } else null
         val allDay = start.allDay
         if (end != null && end.allDay != allDay) return null
         val endDate = end?.date ?: if (allDay) start.date.plusDays(1) else start.date
@@ -160,10 +162,10 @@ internal object CalendarIcsCodec {
             ?: start.time?.plusHours(1)?.format(DateTimeFormatter.ofPattern("HH:mm")).orEmpty()
         if (!allDay && (startTime.isBlank() || endTime.isBlank() || endTime <= startTime)) return null
 
-        val uid = properties["UID"]?.value?.let(::unescape)?.takeIf { it.isNotBlank() }
-            ?: UUID.randomUUID().toString() + "@import.daybook"
-        val id = UUID.nameUUIDFromBytes(("daybook-ics:" + uid).toByteArray(Charsets.UTF_8)).toString()
         val description = properties["DESCRIPTION"]?.value?.let(::unescape).orEmpty()
+        val uid = properties["UID"]?.value?.let(::unescape)?.takeIf { it.isNotBlank() }
+            ?: "daybook-import:" + listOf(title, start.date, startTime, endTime, description).joinToString("|")
+        val id = UUID.nameUUIDFromBytes(("daybook-ics:" + uid).toByteArray(Charsets.UTF_8)).toString()
         return PlannerEvent(id, title, start.date.toString(), startTime, endTime, description, null, uid)
     }
 
