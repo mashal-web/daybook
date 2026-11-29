@@ -18,7 +18,14 @@ internal fun InputStream.readUtf8Bounded(maxBytes: Int): String {
     while (true) {
         val count = read(buffer)
         if (count < 0) break
-        if (count == 0) continue
+        if (count == 0) {
+            val single = read()
+            if (single < 0) break
+            require(total < maxBytes) { "Backup file is too large." }
+            output.write(single)
+            total += 1
+            continue
+        }
         require(count <= maxBytes - total) { "Backup file is too large." }
         output.write(buffer, 0, count)
         total += count
