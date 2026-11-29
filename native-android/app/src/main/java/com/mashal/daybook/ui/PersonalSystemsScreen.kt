@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
@@ -74,7 +76,7 @@ private object PersonalStorage {
 }
 
 private enum class PersonalTab(val label: String) {
-    Habits("Habits"), Routine("Routine"), Focus("Focus"), Wellbeing("Wellbeing"), Prayer("Prayer")
+    Habits("Habits"), Routine("Routine"), Focus("Focus"), Sleep("Sleep"), Wellbeing("Wellbeing"), Prayer("Prayer")
 }
 
 @Composable
@@ -115,7 +117,7 @@ fun PersonalSystemsScreen() {
             when (tab) {
                 PersonalTab.Habits -> ItemTracker(
                     title = "Daily habits", subtitle = "Track the habits you choose to build.",
-                    items = habits, onToggle = { changed ->
+                    items = habits, streaks = habits.associate { it.id to habitStreak(context, it.id, LocalDate.now()) }, onToggle = { changed ->
                         val i = habits.indexOfFirst { it.id == changed.id }
                         if (i >= 0) habits[i] = changed
                         PersonalStorage.saveItems(context, "habits_$dateKey", habits.toList())
@@ -134,6 +136,7 @@ fun PersonalSystemsScreen() {
                     }, onDelete = { item -> routine.removeAll { it.id == item.id }; PersonalStorage.saveItems(context, "routine_$dateKey", routine.toList()) }
                 )
                 PersonalTab.Focus -> FocusPanel(context)
+                PersonalTab.Sleep -> SleepPanel(context)
                 PersonalTab.Wellbeing -> WellbeingPanel(context)
                 PersonalTab.Prayer -> AutomaticPrayerPanel(Modifier.weight(1f))
             }
@@ -171,6 +174,7 @@ private fun ItemTracker(
     title: String,
     subtitle: String,
     items: List<PersonalItem>,
+    streaks: Map<String, Int> = emptyMap(),
     onToggle: (PersonalItem) -> Unit,
     onDelete: (PersonalItem) -> Unit
 ) {
@@ -186,8 +190,15 @@ private fun ItemTracker(
                     Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             androidx.compose.material3.Checkbox(checked = item.done, onCheckedChange = { onToggle(item.copy(done = it)) })
-                            Text(item.name, modifier = Modifier.padding(top = 12.dp),
-                                color = if (item.done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
+                            Column(Modifier.padding(top = 5.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(item.name,
+                                    color = if (item.done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
+                                if (streaks.containsKey(item.id)) Text(
+                                    "Current streak: ${streaks[item.id]} days",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
                         }
                         TextButton(onClick = { onDelete(item) }) { Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete") }
                     }
@@ -389,6 +400,92 @@ private fun FocusPanel(context: Context) {
     }
 }
 
+
+private fun habitStreak(context: Context, habitId: String, today: LocalDate): Int {
+    fun completed(date: LocalDate): Boolean =
+        PersonalStorage.loadItems(context, "habits_$date").any { it.id == habitId && it.done }
+    var cursor = if (completed(today)) today else today.minusDays(1)
+    var count = 0
+    while (count < 366 && completed(cursor)) {
+        count++
+        cursor = cursor.minusDays(1)
+    }
+    return count
+}
+
+private data class SleepLog(val date: String, val bedTime: String, val wakeTime: String, val minutes: Int)
+
+private fun loadSleepLogs(context: Context): List<SleepLog> = runCatching {
+    val array = JSONArray(PersonalStorage.get(context, "sleep_history"))
+    List(array.length()) { index ->
+        val item = array.getJSONObject(index)
+        SleepLog(item.getString("date"), item.getString("bedTime"), item.getString("wakeTime"), item.getInt("minutes"))
+    }.sortedByDescending { it.date }
+}.getOrDefault(emptyList())
+
+private fun saveSleepLog(context: Context, log: SleepLog) {
+    val values = loadSleepLogs(context).filterNot { it.date == log.date }.toMutableList()
+    values.add(log)
+    val array = JSONArray()
+    values.sortedByDescending { it.date }.take(365).forEach { item ->
+        array.put(JSONObject().put("date", item.date).put("bedTime", item.bedTime)
+            .put("wakeTime", item.wakeTime).put("minutes", item.minutes))
+    }
+    PersonalStorage.put(context, "sleep_history", array.toString())
+}
+
+@Composable
+private fun SleepPanel(context: Context) {
+    val today = LocalDate.now()
+    var bedTime by remember(today) { mutableStateOf(PersonalStorage.get(context, "sleep_bed_$today")) }
+    var wakeTime by remember(today) { mutableStateOf(PersonalStorage.get(context, "sleep_wake_$today")) }
+    var target by remember { mutableStateOf(PersonalStorage.get(context, "sleep_target_hours").toFloatOrNull() ?: 8f) }
+    var logs by remember { mutableStateOf(loadSleepLogs(context)) }
+    val minutes = SleepCalculator.durationMinutes(bedTime, wakeTime)
+    val week = logs.filter { runCatching { !LocalDate.parse(it.date).isBefore(today.minusDays(6)) && !LocalDate.parse(it.date).isAfter(today) }.getOrDefault(false) }
+    val average = week.takeIf { it.isNotEmpty() }?.map { it.minutes }?.average()
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Sleep tracking", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+        Text("Record your sleep and wake times manually. Daybook does not monitor you in the background.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OutlinedTextField(bedTime, { bedTime = it }, label = { Text("Bedtime (24-hour HH:MM)") },
+            placeholder = { Text("22:00") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(wakeTime, { wakeTime = it }, label = { Text("Wake time (24-hour HH:MM)") },
+            placeholder = { Text("06:00") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        Text("Sleep goal: ${target.toInt()} hours")
+        Slider(value = target, onValueChange = { target = it }, onValueChangeFinished = {
+            PersonalStorage.put(context, "sleep_target_hours", target.toInt().toString())
+        }, valueRange = 5f..12f, steps = 6)
+        Text(minutes?.let { "Recorded duration: ${it / 60}h ${it % 60}m" } ?: "Enter valid bedtime and wake time.",
+            color = if (minutes == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.SemiBold)
+        Button(enabled = minutes != null, onClick = {
+            val record = SleepLog(today.toString(), bedTime.trim(), wakeTime.trim(), minutes!!)
+            saveSleepLog(context, record)
+            PersonalStorage.put(context, "sleep_bed_$today", record.bedTime)
+            PersonalStorage.put(context, "sleep_wake_$today", record.wakeTime)
+            logs = loadSleepLogs(context)
+        }) { Text("Save today's sleep") }
+        Text("Last 7 days", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(average?.let { "Average: ${(it / 60).toInt()}h ${(it.toInt() % 60)}m" } ?: "No sleep records for this week.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        logs.take(14).forEach { log ->
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Row(Modifier.fillMaxWidth().padding(13.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(Modifier.weight(1f)) {
+                        Text(log.date, fontWeight = FontWeight.Medium)
+                        Text("${log.bedTime} → ${log.wakeTime}", style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text("${log.minutes / 60}h ${log.minutes % 60}m", color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun WellbeingPanel(context: Context) {
     var mood by remember { mutableStateOf(PersonalStorage.get(context, "mood_${LocalDate.now()}").toFloatOrNull() ?: 3f) }
@@ -469,6 +566,9 @@ fun InsightsScreen() {
         InsightCard("Routine items completed", "${routine.count { it.done }} / ${routine.size}")
         InsightCard("Focus time recorded", "${focusMinutes / 60}h ${focusMinutes % 60}m")
         InsightCard("Completed focus sessions", focusSessions.size.toString())
+        val sleepLogs = loadSleepLogs(context)
+        val sleepToday = sleepLogs.firstOrNull { it.date == today }
+        InsightCard("Sleep recorded today", sleepToday?.let { "${it.minutes / 60}h ${it.minutes % 60}m" } ?: "Not recorded")
         InsightCard("Today's mood", mood)
         Text("Insights are calculated from data stored on this device. Trends will appear as you build a history.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
