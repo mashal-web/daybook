@@ -1,9 +1,9 @@
 name: Native Android build
 
 on:
-  pull_request:
+  push:
     branches:
-      - main
+      - rebuild/android-native
     paths:
       - "native-android/**"
       - ".github/workflows/android-native-build.yml"
