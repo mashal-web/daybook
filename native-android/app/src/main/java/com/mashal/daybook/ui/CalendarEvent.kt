@@ -2,6 +2,7 @@ package com.mashal.daybook.ui
 
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
 
 internal data class PlannerEvent(
     val id: String,
@@ -26,4 +27,12 @@ internal object CalendarEventRules {
 
     fun conflicts(candidate: PlannerEvent, existing: List<PlannerEvent>): List<PlannerEvent> =
         existing.filter { overlaps(candidate, it) }
+
+    fun reminderEpochMillis(event: PlannerEvent, zone: ZoneId): Long? {
+        val minutes = event.reminderMinutes?.takeIf { it > 0 } ?: return null
+        val date = runCatching { LocalDate.parse(event.date) }.getOrNull() ?: return null
+        val base = if (event.startTime.isBlank()) date.atTime(9, 0)
+            else date.atTime(runCatching { LocalTime.parse(event.startTime) }.getOrNull() ?: return null)
+        return base.minusMinutes(minutes.toLong()).atZone(zone).toInstant().toEpochMilli()
+    }
 }
