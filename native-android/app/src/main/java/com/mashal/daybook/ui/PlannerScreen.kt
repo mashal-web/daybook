@@ -34,13 +34,9 @@ import java.time.format.TextStyle
 import java.util.Locale
 import java.util.UUID
 
-private data class PlannerEvent(
-    val id: String, val title: String, val date: String,
-    val startTime: String, val endTime: String, val details: String
-)
 private enum class CalendarViewMode { MONTH, WEEK, DAY }
 
-private object PlannerStorage {
+internal object PlannerStorage {
     private const val PREFS = "daybook_local_data"
     private const val KEY_EVENTS = "planner_events_v1"
 
@@ -51,7 +47,7 @@ private object PlannerStorage {
         return List(array.length()) { index ->
             val item = array.getJSONObject(index)
             PlannerEvent(item.getString("id"), item.getString("title"), item.getString("date"),
-                item.optString("startTime"), item.optString("endTime"), item.optString("details"))
+                item.optString("startTime"), item.optString("endTime"), item.optString("details"), item.optInt("reminderMinutes", -1).takeIf { it >= 0 })
         }
     }
 
@@ -60,7 +56,7 @@ private object PlannerStorage {
         events.forEach { event ->
             array.put(JSONObject().apply {
                 put("id", event.id); put("title", event.title); put("date", event.date)
-                put("startTime", event.startTime); put("endTime", event.endTime); put("details", event.details)
+                put("startTime", event.startTime); put("endTime", event.endTime); put("details", event.details); put("reminderMinutes", event.reminderMinutes ?: -1)
             })
         }
         check(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
@@ -97,6 +93,8 @@ fun PlannerScreen() {
     }
     val selectedEvents = orderedEvents.filter { it.date == selectedDate.toString() }
     val monthTitle = visibleMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()))
+
+    LaunchedEffect(Unit) { CalendarReminderScheduler.scheduleAll(context, initialLoad.getOrDefault(emptyList())) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -231,7 +229,7 @@ fun PlannerScreen() {
                                 }
                                 IconButton(enabled = storageError == null, onClick = {
                                     val old = events.toList(); events.removeAll { it.id == event.id }
-                                    if (!persist()) { events.clear(); events.addAll(old) }
+                                    if (!persist()) { events.clear(); events.addAll(old) } else CalendarReminderScheduler.cancel(context, event.id)
                                 }) { Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete event",
                                     tint = MaterialTheme.colorScheme.error) }
                             }
@@ -244,17 +242,19 @@ fun PlannerScreen() {
 
     if (showEditor) {
         PlannerEventDialog(event = editingEvent, onDismiss = { showEditor = false },
-            onSave = { title, date, start, end, details ->
+            existingEvents = events.toList(),
+            onSave = { title, date, start, end, details, reminderMinutes ->
                 if (storageError == null) {
                     val old = events.toList()
                     val current = editingEvent
-                    if (current == null) events.add(PlannerEvent(UUID.randomUUID().toString(), title, date, start, end, details))
+                    if (current == null) events.add(PlannerEvent(UUID.randomUUID().toString(), title, date, start, end, details, reminderMinutes))
                     else {
                         val index = events.indexOfFirst { it.id == current.id }
-                        if (index >= 0) events[index] = current.copy(title = title, date = date, startTime = start, endTime = end, details = details)
+                        if (index >= 0) events[index] = current.copy(title = title, date = date, startTime = start, endTime = end, details = details, reminderMinutes = reminderMinutes)
                     }
                     if (persist()) {
                         selectedDate = LocalDate.parse(date); visibleMonth = YearMonth.from(selectedDate); showEditor = false
+                        events.firstOrNull { it.id == (current?.id ?: events.lastOrNull()?.id) }?.let { CalendarReminderScheduler.schedule(context, it) }
                     } else { events.clear(); events.addAll(old) }
                 }
             })
@@ -262,13 +262,16 @@ fun PlannerScreen() {
 }
 
 @Composable
-private fun PlannerEventDialog(event: PlannerEvent?, onDismiss: () -> Unit,
-    onSave: (String, String, String, String, String) -> Unit) {
+private fun PlannerEventDialog(event: PlannerEvent?, existingEvents: List<PlannerEvent>, onDismiss: () -> Unit,
+    onSave: (String, String, String, String, String, Int?) -> Unit) {
     var title by remember(event?.id) { mutableStateOf(event?.title.orEmpty()) }
     var date by remember(event?.id) { mutableStateOf(event?.date ?: LocalDate.now().toString()) }
     var start by remember(event?.id) { mutableStateOf(event?.startTime.orEmpty()) }
     var end by remember(event?.id) { mutableStateOf(event?.endTime.orEmpty()) }
     var details by remember(event?.id) { mutableStateOf(event?.details.orEmpty()) }
+    var reminder by remember(event?.id) { mutableIntStateOf(event?.reminderMinutes ?: 0) }
+    val candidate = runCatching { PlannerEvent(event?.id ?: "new", title, date, start, end, details, reminder.takeIf { it > 0 }) }.getOrNull()
+    val conflicts = candidate?.let { CalendarEventRules.conflicts(it, existingEvents) }.orEmpty()
     val validDate = date.isNotBlank() && DaybookValidation.isValidOptionalDate(date)
     val validTimeRange = DaybookValidation.isValidTimeRange(start, end)
     AlertDialog(onDismissRequest = onDismiss, title = { Text(if (event == null) "Add event" else "Edit event") },
@@ -283,10 +286,19 @@ private fun PlannerEventDialog(event: PlannerEvent?, onDismiss: () -> Unit,
                 }
                 if (!validTimeRange) Text("Enter both times as HH:MM, with the end after the start.",
                     color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(selected = start.isBlank(), onClick = { start = ""; end = "" }, label = { Text("All day") })
+                    FilterChip(selected = start.isNotBlank(), onClick = { if (start.isBlank()) { start = "09:00"; end = "10:00" } }, label = { Text("Timed") })
+                }
+                Text("Reminder", style = MaterialTheme.typography.labelLarge)
+                listOf(0 to "None", 10 to "10 min", 30 to "30 min", 60 to "1 hour", 1440 to "1 day").forEach { (minutes, label) ->
+                    FilterChip(selected = reminder == minutes, onClick = { reminder = minutes }, label = { Text(label) })
+                }
+                if (conflicts.isNotEmpty()) Text("This overlaps ${conflicts.joinToString { it.title }}. You can still save it.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 OutlinedTextField(details, { details = it }, label = { Text("Notes (optional)") }, minLines = 2, modifier = Modifier.fillMaxWidth())
             }
         },
-        confirmButton = { Button(onClick = { onSave(title.trim(), date.trim(), start.trim(), end.trim(), details.trim()) },
+        confirmButton = { Button(onClick = { onSave(title.trim(), date.trim(), start.trim(), end.trim(), details.trim(), reminder.takeIf { it > 0 }) },
             enabled = title.isNotBlank() && validDate && validTimeRange) { Text("Save") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
 }
