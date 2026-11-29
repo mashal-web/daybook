@@ -91,7 +91,7 @@ jobs:
             cp native-android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/daybook-v1.apk"
             adb install -r "$RUNNER_TEMP/daybook-v1.apk"
             printf '%s' "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><string name=\"phase7_upgrade_marker\">preserved</string></map>" |
-              adb shell run-as com.mashal.daybook sh -c 'cat > shared_prefs/daybook_local_data.xml'
+              adb shell run-as com.mashal.daybook sh -c 'mkdir -p shared_prefs && cat > shared_prefs/daybook_local_data.xml'
 
             gradle -p native-android -PdaybookVersionCode=2 -PdaybookVersionName=0.1.1 :app:assembleDebug
             adb install -r native-android/app/build/outputs/apk/debug/app-debug.apk
