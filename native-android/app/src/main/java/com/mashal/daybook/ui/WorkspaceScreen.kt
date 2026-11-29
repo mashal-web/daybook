@@ -165,7 +165,7 @@ fun WorkspaceScreen() {
                     label = { Text("Budget") })
             }
             if (showingBudget) {
-                BudgetScreen()
+                BudgetScreen(Modifier.weight(1f))
             } else if (showingBackup) {
                 BackupAssistantScreen()
             } else if (showingPersonal) {
