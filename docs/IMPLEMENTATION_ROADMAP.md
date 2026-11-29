@@ -71,7 +71,7 @@
 
 ## Phase 7 — Polish and release (automation and release configuration implemented; device sign-off and signing secrets required)
 
-- Android Lint is part of CI and fails the build on fatal findings.
+- Android Lint runs for debug and release variants in CI and fails the build on fatal findings; CI also assembles an unsigned minified release APK and AAB to validate R8/resource shrinking without needing private signing secrets.
 - Weekly Dependabot updates cover Gradle dependencies and GitHub Actions.
 - Release build uses R8 code shrinking/resource shrinking and a private release signing configuration sourced only from environment variables.
 - Manual signed release workflow is restricted to main and requires four repository Actions secrets; the decoded keystore exists only in the temporary runner directory and is removed after the job.
