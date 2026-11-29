@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -20,6 +21,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -36,12 +38,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.mashal.daybook.budget.BudgetAccount
 import com.mashal.daybook.budget.BudgetCalculator
 import com.mashal.daybook.budget.BudgetCategory
 import com.mashal.daybook.budget.BudgetCategoryType
 import com.mashal.daybook.budget.BudgetStorage
 import com.mashal.daybook.budget.BudgetTransaction
 import com.mashal.daybook.budget.BudgetTransactionType
+import com.mashal.daybook.budget.CategoryBudget
+import com.mashal.daybook.budget.RecurrenceFrequency
+import com.mashal.daybook.budget.RecurringBudgetTransaction
+import com.mashal.daybook.budget.SavingsGoal
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
@@ -54,28 +61,56 @@ fun BudgetScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val transactionLoad = remember { runCatching { BudgetStorage.loadTransactions(context) } }
     val categoryLoad = remember { runCatching { BudgetStorage.loadCategories(context) } }
+    val accountLoad = remember { runCatching { BudgetStorage.loadAccounts(context) } }
+    val limitLoad = remember { runCatching { BudgetStorage.loadCategoryBudgets(context) } }
+    val goalLoad = remember { runCatching { BudgetStorage.loadSavingsGoals(context) } }
+    val recurringLoad = remember { runCatching { BudgetStorage.loadRecurring(context) } }
     val transactions = remember { mutableStateListOf<BudgetTransaction>().apply { addAll(transactionLoad.getOrDefault(emptyList())) } }
     val categories = remember { mutableStateListOf<BudgetCategory>().apply { addAll(categoryLoad.getOrDefault(BudgetStorage.defaultCategories())) } }
+    val accounts = remember { mutableStateListOf<BudgetAccount>().apply { addAll(accountLoad.getOrDefault(listOf(BudgetAccount("cash", "Cash")))) } }
+    val limits = remember { mutableStateListOf<CategoryBudget>().apply { addAll(limitLoad.getOrDefault(emptyList())) } }
+    val goals = remember { mutableStateListOf<SavingsGoal>().apply { addAll(goalLoad.getOrDefault(emptyList())) } }
+    val recurring = remember { mutableStateListOf<RecurringBudgetTransaction>().apply { addAll(recurringLoad.getOrDefault(emptyList())) } }
     var showEditor by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<BudgetTransaction?>(null) }
+    var confirmDelete by remember { mutableStateOf<BudgetTransaction?>(null) }
     var month by remember { mutableStateOf(YearMonth.now()) }
+    var showLimitDialog by remember { mutableStateOf(false) }
+    var showGoalDialog by remember { mutableStateOf(false) }
+    var showAccountDialog by remember { mutableStateOf(false) }
+    var showRecurringDialog by remember { mutableStateOf(false) }
     var saveError by remember { mutableStateOf<String?>(null) }
-    val loadError = transactionLoad.exceptionOrNull()?.message ?: categoryLoad.exceptionOrNull()?.message
+    val loadError = listOf(transactionLoad, categoryLoad, accountLoad, limitLoad, goalLoad, recurringLoad)
+        .firstNotNullOfOrNull { it.exceptionOrNull()?.message }
     val monthly = transactions.filter { YearMonth.from(it.date) == month }
     val summary = BudgetCalculator.monthlySummary(monthly, month)
+    val balances = BudgetCalculator.accountBalances(accounts, transactions)
+
+    fun persistTransactions(values: List<BudgetTransaction>, closeEditor: Boolean = false) {
+        runCatching { BudgetStorage.saveTransactions(context, values) }.onSuccess {
+            transactions.clear(); transactions.addAll(values); saveError = null
+            if (closeEditor) { showEditor = false; editing = null }
+        }.onFailure { saveError = "Save failed: ${it.message ?: "unknown error"}" }
+    }
 
     Scaffold(modifier = modifier, floatingActionButton = {
-        if (loadError == null) FloatingActionButton(onClick = { showEditor = true }) { Icon(Icons.Outlined.Add, "Add transaction") }
+        if (loadError == null) FloatingActionButton(onClick = { editing = null; showEditor = true }) {
+            Icon(Icons.Outlined.Add, contentDescription = "Add transaction")
+        }
     }) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 18.dp),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 18.dp, bottom = 100.dp),
-            verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        LazyColumn(
+            Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 16.dp, bottom = 100.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             item {
                 Text("Budget", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Text("Track your income and spending.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Your money, accounts and monthly limits.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(month.month.name.lowercase().replaceFirstChar { it.uppercase() } + " " + month.year, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                    Text(month.month.name.lowercase().replaceFirstChar { it.uppercase() } + " " + month.year,
+                        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                     Row {
                         TextButton(onClick = { month = month.minusMonths(1) }) { Text("‹") }
                         TextButton(onClick = { month = month.plusMonths(1) }) { Text("›") }
@@ -83,64 +118,167 @@ fun BudgetScreen(modifier: Modifier = Modifier) {
                 }
             }
             item {
-                Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-                    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text("Net cash flow", style = MaterialTheme.typography.titleMedium)
+                Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Net cash flow")
                         Text(money(summary.netCashFlowMinor), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-                        Text("Income minus expenses, including refunds", style = MaterialTheme.typography.bodySmall)
+                        Text("Transfers are excluded; refunds reduce net spending.", style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     MoneyCard("Income", summary.incomeMinor, Modifier.weight(1f), true)
-                    MoneyCard("Expenses", summary.netExpenseMinor, Modifier.weight(1f), false)
+                    MoneyCard("Net expenses", summary.netExpenseMinor, Modifier.weight(1f), false)
                 }
             }
-            item { Text("Transactions", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
+            item {
+                SectionHeader("Accounts") { showAccountDialog = true }
+                balances.forEach { balance ->
+                    val account = accounts.firstOrNull { it.id == balance.accountId }
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(account?.name ?: balance.accountId)
+                        Text(money(balance.balanceMinor), fontWeight = FontWeight.SemiBold)
+                    }
+                }
+                Text("Transfers change account balances but are not income or expenses.", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            item {
+                SectionHeader("Category limits · ${month.month.name.lowercase().replaceFirstChar { it.uppercase() }}") { showLimitDialog = true }
+                val currentLimits = limits.filter { it.period == month }
+                if (currentLimits.isEmpty()) Text("No category limits set for this month.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                currentLimits.forEach { limit ->
+                    val result = BudgetCalculator.categorySummary(transactions, limit)
+                    val name = categories.firstOrNull { it.id == limit.categoryId }?.name ?: limit.categoryId
+                    Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(name, fontWeight = FontWeight.SemiBold)
+                            Text(if (result.isOverBudget) "${money(-result.availableMinor)} over" else "${money(result.availableMinor)} left",
+                                color = if (result.isOverBudget) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+                        }
+                        Text("${money(result.spentMinor)} spent of ${money(limit.limitMinor + result.rolloverMinor)}",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            item {
+                SectionHeader("Savings goals") { showGoalDialog = true }
+                if (goals.isEmpty()) Text("Create a savings goal to track progress.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            items(goals, key = { "goal-${it.id}" }) { goal ->
+                Card(shape = RoundedCornerShape(16.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(goal.title, fontWeight = FontWeight.SemiBold)
+                        Text("${goal.progressPercent}% · ${money(goal.savedMinor)} saved · ${money(goal.remainingMinor)} remaining")
+                        TextButton(onClick = {
+                            val updated = goals.map { if (it.id == goal.id) it.copy(savedMinor = it.savedMinor + 1_000L) else it }
+                            runCatching { BudgetStorage.saveSavingsGoals(context, updated) }.onSuccess {
+                                goals.clear(); goals.addAll(updated)
+                            }.onFailure { saveError = "Goal update failed: ${it.message}" }
+                        }) { Text("Add Rs 10 contribution") }
+                    }
+                }
+            }
+            item {
+                SectionHeader("Recurring rules") { showRecurringDialog = true }
+                if (recurring.isEmpty()) Text("No recurring income or expenses configured.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            items(recurring, key = { "recurring-${it.id}" }) { rule ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("${rule.type.name.lowercase().replaceFirstChar { it.uppercase() }} · ${money(rule.amountMinor)}", fontWeight = FontWeight.SemiBold)
+                        Text("${rule.frequency.name.lowercase()} · next ${rule.nextDueDate}", style = MaterialTheme.typography.bodySmall)
+                    }
+                    TextButton(onClick = {
+                        val updated = recurring.map { if (it.id == rule.id) it.copy(isActive = !it.isActive) else it }
+                        runCatching { BudgetStorage.saveRecurring(context, updated) }.onSuccess { recurring.clear(); recurring.addAll(updated) }
+                    }) { Text(if (rule.isActive) "Pause" else "Resume") }
+                }
+            }
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Transactions", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text("${monthly.size} records", style = MaterialTheme.typography.bodySmall)
+                }
+            }
             if (loadError != null) item {
-                Text("Saved budget data could not be read. Your original data has been left untouched. Export a backup or recover the file before adding transactions. Details: " + loadError,
+                Text("Saved budget data could not be read. Existing data has not been overwritten. Recover it from a backup before editing. Details: $loadError",
                     color = MaterialTheme.colorScheme.error)
             }
             if (saveError != null) item { Text(saveError!!, color = MaterialTheme.colorScheme.error) }
             val visible = monthly.sortedByDescending { it.date }
-            if (visible.isEmpty()) item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                    Column(Modifier.fillMaxWidth().padding(20.dp)) {
-                        Text("No transactions this month", fontWeight = FontWeight.SemiBold)
-                        Text("Use + to add your first income or expense.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            } else items(visible, key = { it.id }) { tx ->
-                val category = categories.firstOrNull { it.id == tx.categoryId }?.name ?: "Other"
-                Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                    Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (visible.isEmpty()) item { Text("No transactions this month. Use + to add income or spending.") }
+            items(visible, key = { it.id }) { tx ->
+                val category = categories.firstOrNull { it.id == tx.categoryId }?.name ?: if (tx.type == BudgetTransactionType.TRANSFER) "Transfer" else "Other"
+                Card(shape = RoundedCornerShape(16.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(if (tx.type == BudgetTransactionType.INCOME) Icons.Outlined.ArrowDownward else Icons.Outlined.ArrowUpward,
                             contentDescription = null, tint = if (tx.type == BudgetTransactionType.INCOME) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
-                        Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                        Column(Modifier.weight(1f).padding(start = 8.dp)) {
                             Text(category, fontWeight = FontWeight.SemiBold)
                             Text(tx.date.toString() + if (tx.note.isBlank()) "" else " · " + tx.note,
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text((if (tx.type == BudgetTransactionType.INCOME) "+" else "−") + money(tx.amountMinor), fontWeight = FontWeight.Bold)
                         }
-                        Text((if (tx.type == BudgetTransactionType.INCOME) "+" else "−") + money(tx.amountMinor), fontWeight = FontWeight.Bold)
+                        TextButton(onClick = { editing = tx; showEditor = true }) { Text("Edit") }
+                        IconButton(onClick = { confirmDelete = tx }) { Icon(Icons.Outlined.Delete, contentDescription = "Delete transaction") }
                     }
                 }
             }
         }
     }
 
-    if (showEditor && loadError == null) TransactionDialog(categories.toList(), onDismiss = { showEditor = false }) { type, amount, category, date, note ->
-        val tx = BudgetTransaction(UUID.randomUUID().toString(), type, amount, "PKR", date, category, accountId = "cash", note = note)
-        val updated = listOf(tx) + transactions.toList()
-        runCatching { BudgetStorage.saveTransactions(context, updated) }.onSuccess {
-            transactions.add(0, tx); month = YearMonth.from(date); saveError = null; showEditor = false
-        }.onFailure { saveError = "Save failed: " + (it.message ?: "unknown error") }
+    if (showEditor && loadError == null) TransactionDialog(categories.toList(), accounts.toList(), editing,
+        onDismiss = { showEditor = false; editing = null }) { tx ->
+        val updated = if (editing == null) listOf(tx) + transactions.toList()
+            else transactions.map { if (it.id == tx.id) tx else it }
+        persistTransactions(updated, closeEditor = true)
+        month = YearMonth.from(tx.date)
+    }
+    confirmDelete?.let { target ->
+        AlertDialog(onDismissRequest = { confirmDelete = null }, title = { Text("Delete transaction?") },
+            text = { Text("This permanently removes this transaction from the local budget history.") },
+            confirmButton = { Button(onClick = {
+                persistTransactions(transactions.filterNot { it.id == target.id })
+                confirmDelete = null
+            }) { Text("Delete") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Cancel") } })
+    }
+    if (showAccountDialog) AccountDialog(accounts.toList(), onDismiss = { showAccountDialog = false }) { account ->
+        val updated = accounts.toList() + account
+        runCatching { BudgetStorage.saveAccounts(context, updated) }.onSuccess { accounts.clear(); accounts.addAll(updated); showAccountDialog = false }
+            .onFailure { saveError = "Account save failed: ${it.message}" }
+    }
+    if (showLimitDialog) LimitDialog(categories.toList(), month, onDismiss = { showLimitDialog = false }) { category, amount, rollover ->
+        val id = "${category}-${month}"
+        val updated = limits.filterNot { it.id == id } + CategoryBudget(id, category, month, amount, rollover)
+        runCatching { BudgetStorage.saveCategoryBudgets(context, updated) }.onSuccess { limits.clear(); limits.addAll(updated); showLimitDialog = false }
+            .onFailure { saveError = "Limit save failed: ${it.message}" }
+    }
+    if (showGoalDialog) GoalDialog(onDismiss = { showGoalDialog = false }) { goal ->
+        val updated = goals.toList() + goal
+        runCatching { BudgetStorage.saveSavingsGoals(context, updated) }.onSuccess { goals.clear(); goals.addAll(updated); showGoalDialog = false }
+            .onFailure { saveError = "Goal save failed: ${it.message}" }
+    }
+    if (showRecurringDialog) RecurringDialog(categories.toList(), onDismiss = { showRecurringDialog = false }) { rule ->
+        val updated = recurring.toList() + rule
+        runCatching { BudgetStorage.saveRecurring(context, updated) }.onSuccess { recurring.clear(); recurring.addAll(updated); showRecurringDialog = false }
+            .onFailure { saveError = "Recurring rule save failed: ${it.message}" }
+    }
+}
+
+@Composable
+private fun SectionHeader(title: String, onAdd: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        TextButton(onClick = onAdd) { Text("Add") }
     }
 }
 
 @Composable
 private fun MoneyCard(title: String, amount: Long, modifier: Modifier, positive: Boolean) {
-    Card(modifier, shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+    Card(modifier, shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(title, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(money(amount), fontWeight = FontWeight.Bold,
@@ -150,42 +288,124 @@ private fun MoneyCard(title: String, amount: Long, modifier: Modifier, positive:
 }
 
 @Composable
-private fun TransactionDialog(categories: List<BudgetCategory>, onDismiss: () -> Unit,
-    onSave: (BudgetTransactionType, Long, String, LocalDate, String) -> Unit) {
-    var type by remember { mutableStateOf(BudgetTransactionType.EXPENSE) }
-    var amountText by remember { mutableStateOf("") }
-    var categoryId by remember { mutableStateOf("food") }
-    var dateText by remember { mutableStateOf(LocalDate.now().toString()) }
-    var note by remember { mutableStateOf("") }
+private fun TransactionDialog(
+    categories: List<BudgetCategory>, accounts: List<BudgetAccount>, initial: BudgetTransaction?,
+    onDismiss: () -> Unit, onSave: (BudgetTransaction) -> Unit
+) {
+    var type by remember { mutableStateOf(initial?.type ?: BudgetTransactionType.EXPENSE) }
+    var amountText by remember { mutableStateOf(initial?.let { BigDecimal.valueOf(it.amountMinor).movePointLeft(2).toPlainString() } ?: "") }
+    var categoryId by remember { mutableStateOf(initial?.categoryId ?: "food") }
+    var accountId by remember { mutableStateOf(initial?.accountId ?: accounts.firstOrNull()?.id.orEmpty()) }
+    var dateText by remember { mutableStateOf(initial?.date?.toString() ?: LocalDate.now().toString()) }
+    var note by remember { mutableStateOf(initial?.note ?: "") }
     val available = categories.filter { !it.isArchived && it.type == if (type == BudgetTransactionType.INCOME) BudgetCategoryType.INCOME else BudgetCategoryType.EXPENSE }
     if (available.none { it.id == categoryId }) categoryId = available.firstOrNull()?.id.orEmpty()
     val amount = runCatching { BigDecimal(amountText).movePointRight(2).setScale(0, RoundingMode.UNNECESSARY).longValueExact() }.getOrNull()
     val date = runCatching { LocalDate.parse(dateText) }.getOrNull()
-    AlertDialog(onDismissRequest = onDismiss, title = { Text("Add transaction") }, text = {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(if (initial == null) "Add transaction" else "Edit transaction") }, text = {
+        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 FilterChip(type == BudgetTransactionType.EXPENSE, { type = BudgetTransactionType.EXPENSE }, label = { Text("Expense") })
                 FilterChip(type == BudgetTransactionType.INCOME, { type = BudgetTransactionType.INCOME }, label = { Text("Income") })
             }
-            OutlinedTextField(amountText, { amountText = it.filter { ch -> ch.isDigit() || ch == '.' }.take(12) },
+            OutlinedTextField(amountText, { amountText = it.filter { c -> c.isDigit() || c == '.' }.take(12) },
                 label = { Text("Amount in PKR") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Text("Category", style = MaterialTheme.typography.labelLarge)
-            available.chunked(2).forEach { row -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                row.forEach { category -> FilterChip(categoryId == category.id, { categoryId = category.id }, label = { Text(category.name) }) }
+            Text("Category")
+            available.chunked(2).forEach { row -> Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                row.forEach { c -> FilterChip(categoryId == c.id, { categoryId = c.id }, label = { Text(c.name) }) }
             } }
-            OutlinedTextField(dateText, { dateText = it.take(10) }, label = { Text("Date (YYYY-MM-DD)") },
-                singleLine = true, isError = date == null, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(note, { note = it.take(120) }, label = { Text("Note (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Text("Account")
+            accounts.filter { !it.isArchived }.forEach { a ->
+                FilterChip(accountId == a.id, { accountId = a.id }, label = { Text(a.name) })
+            }
+            OutlinedTextField(dateText, { dateText = it.take(10) }, label = { Text("Date (YYYY-MM-DD)") }, singleLine = true, isError = date == null)
+            OutlinedTextField(note, { note = it.take(120) }, label = { Text("Note (optional)") }, singleLine = true)
             if (amountText.isNotBlank() && (amount == null || amount <= 0L)) Text("Enter a positive amount with up to two decimal places.", color = MaterialTheme.colorScheme.error)
-            if (date == null) Text("Enter a valid date in YYYY-MM-DD format.", color = MaterialTheme.colorScheme.error)
+            if (date == null) Text("Enter a valid date.", color = MaterialTheme.colorScheme.error)
         }
     }, confirmButton = {
-        Button(onClick = { onSave(type, amount!!, categoryId, date!!, note.trim()) },
-            enabled = amount != null && amount > 0L && date != null && categoryId.isNotBlank()) { Text("Save transaction") }
+        Button(enabled = amount != null && amount > 0L && date != null && categoryId.isNotBlank() && accountId.isNotBlank(),
+            onClick = { onSave(BudgetTransaction(initial?.id ?: UUID.randomUUID().toString(), type, amount!!, "PKR", date!!, categoryId, accountId, note = note.trim())) }) {
+            Text("Save")
+        }
     }, dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
 }
 
-private fun money(minor: Long): String {
-    val value = BigDecimal.valueOf(minor).movePointLeft(2).setScale(2, RoundingMode.HALF_UP)
-    return "Rs " + String.format(Locale.US, "%,.2f", value)
+@Composable
+private fun AccountDialog(accounts: List<BudgetAccount>, onDismiss: () -> Unit, onSave: (BudgetAccount) -> Unit) {
+    var name by remember { mutableStateOf("") }
+    var opening by remember { mutableStateOf("0") }
+    val amount = runCatching { BigDecimal(opening).movePointRight(2).setScale(0, RoundingMode.UNNECESSARY).longValueExact() }.getOrNull()
+    AlertDialog(onDismissRequest = onDismiss, title = { Text("Add account") }, text = {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(name, { name = it.take(40) }, label = { Text("Account name") })
+            OutlinedTextField(opening, { opening = it.filter { c -> c.isDigit() || c == '.' } }, label = { Text("Opening balance (PKR)") })
+        }
+    }, confirmButton = { Button(enabled = name.isNotBlank() && amount != null, onClick = {
+        onSave(BudgetAccount(UUID.randomUUID().toString(), name.trim(), openingBalanceMinor = amount!!))
+    }) { Text("Add") } }, dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
 }
+
+@Composable
+private fun LimitDialog(categories: List<BudgetCategory>, month: YearMonth, onDismiss: () -> Unit,
+    onSave: (String, Long, Boolean) -> Unit) {
+    var category by remember { mutableStateOf(categories.firstOrNull { it.type == BudgetCategoryType.EXPENSE && !it.isArchived }?.id.orEmpty()) }
+    var amountText by remember { mutableStateOf("") }
+    var rollover by remember { mutableStateOf(false) }
+    val amount = runCatching { BigDecimal(amountText).movePointRight(2).setScale(0, RoundingMode.UNNECESSARY).longValueExact() }.getOrNull()
+    AlertDialog(onDismissRequest = onDismiss, title = { Text("Set category limit") }, text = {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            categories.filter { it.type == BudgetCategoryType.EXPENSE && !it.isArchived }.forEach { c ->
+                FilterChip(category == c.id, { category = c.id }, label = { Text(c.name) })
+            }
+            OutlinedTextField(amountText, { amountText = it.filter { c -> c.isDigit() || c == '.' } }, label = { Text("Monthly limit (PKR)") })
+            FilterChip(rollover, { rollover = it }, label = { Text("Enable rollover") })
+            Text(month.toString(), style = MaterialTheme.typography.bodySmall)
+        }
+    }, confirmButton = { Button(enabled = amount != null && amount >= 0L && category.isNotBlank(),
+        onClick = { onSave(category, amount!!, rollover) }) { Text("Save limit") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
+}
+
+@Composable
+private fun GoalDialog(onDismiss: () -> Unit, onSave: (SavingsGoal) -> Unit) {
+    var title by remember { mutableStateOf("") }
+    var target by remember { mutableStateOf("") }
+    val amount = runCatching { BigDecimal(target).movePointRight(2).setScale(0, RoundingMode.UNNECESSARY).longValueExact() }.getOrNull()
+    AlertDialog(onDismissRequest = onDismiss, title = { Text("New savings goal") }, text = {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(title, { title = it.take(60) }, label = { Text("Goal name") })
+            OutlinedTextField(target, { target = it.filter { c -> c.isDigit() || c == '.' } }, label = { Text("Target amount (PKR)") })
+        }
+    }, confirmButton = { Button(enabled = title.isNotBlank() && amount != null && amount > 0L,
+        onClick = { onSave(SavingsGoal(UUID.randomUUID().toString(), title.trim(), amount!!)) }) { Text("Create") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
+}
+
+@Composable
+private fun RecurringDialog(categories: List<BudgetCategory>, onDismiss: () -> Unit, onSave: (RecurringBudgetTransaction) -> Unit) {
+    var type by remember { mutableStateOf(BudgetTransactionType.EXPENSE) }
+    var amountText by remember { mutableStateOf("") }
+    var category by remember { mutableStateOf("bills") }
+    var frequency by remember { mutableStateOf(RecurrenceFrequency.MONTHLY) }
+    var startText by remember { mutableStateOf(LocalDate.now().toString()) }
+    val available = categories.filter { !it.isArchived && it.type == if (type == BudgetTransactionType.INCOME) BudgetCategoryType.INCOME else BudgetCategoryType.EXPENSE }
+    if (available.none { it.id == category }) category = available.firstOrNull()?.id.orEmpty()
+    val amount = runCatching { BigDecimal(amountText).movePointRight(2).setScale(0, RoundingMode.UNNECESSARY).longValueExact() }.getOrNull()
+    val start = runCatching { LocalDate.parse(startText) }.getOrNull()
+    AlertDialog(onDismissRequest = onDismiss, title = { Text("Recurring transaction") }, text = {
+        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Row { FilterChip(type == BudgetTransactionType.EXPENSE, { type = BudgetTransactionType.EXPENSE }, label = { Text("Expense") }); FilterChip(type == BudgetTransactionType.INCOME, { type = BudgetTransactionType.INCOME }, label = { Text("Income") }) }
+            OutlinedTextField(amountText, { amountText = it.filter { c -> c.isDigit() || c == '.' } }, label = { Text("Amount (PKR)") })
+            available.forEach { c -> FilterChip(category == c.id, { category = c.id }, label = { Text(c.name) }) }
+            RecurrenceFrequency.values().forEach { f -> FilterChip(frequency == f, { frequency = f }, label = { Text(f.name.lowercase()) }) }
+            OutlinedTextField(startText, { startText = it.take(10) }, label = { Text("First due date (YYYY-MM-DD)") })
+        }
+    }, confirmButton = { Button(enabled = amount != null && amount > 0L && start != null && category.isNotBlank(),
+        onClick = { onSave(RecurringBudgetTransaction(UUID.randomUUID().toString(), type, amount!!, categoryId = category,
+            frequency = frequency, startsOn = start!!, nextDueDate = start)) }) { Text("Save rule") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
+}
+
+private fun money(minor: Long): String =
+    "Rs " + String.format(Locale.US, "%,.2f", BigDecimal.valueOf(minor).movePointLeft(2).setScale(2, RoundingMode.HALF_UP))
