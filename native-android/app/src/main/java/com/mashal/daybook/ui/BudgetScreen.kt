@@ -229,7 +229,7 @@ fun BudgetScreen(modifier: Modifier = Modifier) {
         }
     }
 
-    if (showEditor && loadError == null) TransactionDialog(categories.toList(), accounts.toList(), editing,
+    if (showEditor && loadError == null) TransactionDialog(categories.toList(), accounts.toList(), transactions.toList(), editing,
         onDismiss = { showEditor = false; editing = null }) { tx ->
         val updated = if (editing == null) listOf(tx) + transactions.toList()
             else transactions.map { if (it.id == tx.id) tx else it }
@@ -289,45 +289,85 @@ private fun MoneyCard(title: String, amount: Long, modifier: Modifier, positive:
 
 @Composable
 private fun TransactionDialog(
-    categories: List<BudgetCategory>, accounts: List<BudgetAccount>, initial: BudgetTransaction?,
+    categories: List<BudgetCategory>, accounts: List<BudgetAccount>,
+    existingTransactions: List<BudgetTransaction>, initial: BudgetTransaction?,
     onDismiss: () -> Unit, onSave: (BudgetTransaction) -> Unit
 ) {
     var type by remember { mutableStateOf(initial?.type ?: BudgetTransactionType.EXPENSE) }
     var amountText by remember { mutableStateOf(initial?.let { BigDecimal.valueOf(it.amountMinor).movePointLeft(2).toPlainString() } ?: "") }
     var categoryId by remember { mutableStateOf(initial?.categoryId ?: "food") }
     var accountId by remember { mutableStateOf(initial?.accountId ?: accounts.firstOrNull()?.id.orEmpty()) }
+    var fromAccountId by remember { mutableStateOf(initial?.fromAccountId ?: accounts.firstOrNull()?.id.orEmpty()) }
+    var toAccountId by remember { mutableStateOf(initial?.toAccountId ?: accounts.firstOrNull { it.id != fromAccountId }?.id.orEmpty()) }
+    var relatedId by remember { mutableStateOf(initial?.relatedTransactionId.orEmpty()) }
     var dateText by remember { mutableStateOf(initial?.date?.toString() ?: LocalDate.now().toString()) }
     var note by remember { mutableStateOf(initial?.note ?: "") }
     val available = categories.filter { !it.isArchived && it.type == if (type == BudgetTransactionType.INCOME) BudgetCategoryType.INCOME else BudgetCategoryType.EXPENSE }
     if (available.none { it.id == categoryId }) categoryId = available.firstOrNull()?.id.orEmpty()
+    val activeAccounts = accounts.filter { !it.isArchived }
+    val refundable = existingTransactions.filter { it.type == BudgetTransactionType.EXPENSE }
+    if (refundable.none { it.id == relatedId }) relatedId = refundable.firstOrNull()?.id.orEmpty()
     val amount = runCatching { BigDecimal(amountText).movePointRight(2).setScale(0, RoundingMode.UNNECESSARY).longValueExact() }.getOrNull()
     val date = runCatching { LocalDate.parse(dateText) }.getOrNull()
+    val validDetails = when (type) {
+        BudgetTransactionType.TRANSFER -> fromAccountId.isNotBlank() && toAccountId.isNotBlank() && fromAccountId != toAccountId
+        BudgetTransactionType.REFUND -> relatedId.isNotBlank() && accountId.isNotBlank() && categoryId.isNotBlank()
+        else -> categoryId.isNotBlank() && accountId.isNotBlank()
+    }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(if (initial == null) "Add transaction" else "Edit transaction") }, text = {
         Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                FilterChip(type == BudgetTransactionType.EXPENSE, { type = BudgetTransactionType.EXPENSE }, label = { Text("Expense") })
-                FilterChip(type == BudgetTransactionType.INCOME, { type = BudgetTransactionType.INCOME }, label = { Text("Income") })
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                listOf(BudgetTransactionType.EXPENSE, BudgetTransactionType.INCOME, BudgetTransactionType.TRANSFER, BudgetTransactionType.REFUND).forEach { option ->
+                    FilterChip(type == option, { type = option }, label = { Text(option.name.lowercase().replaceFirstChar { it.uppercase() }) })
+                }
             }
-            OutlinedTextField(amountText, { amountText = it.filter { c -> c.isDigit() || c == '.' }.take(12) },
+            OutlinedTextField(amountText, { amountText = it.filter { ch -> ch.isDigit() || ch == '.' }.take(12) },
                 label = { Text("Amount in PKR") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Text("Category")
-            available.chunked(2).forEach { row -> Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                row.forEach { c -> FilterChip(categoryId == c.id, { categoryId = c.id }, label = { Text(c.name) }) }
-            } }
-            Text("Account")
-            accounts.filter { !it.isArchived }.forEach { a ->
-                FilterChip(accountId == a.id, { accountId = a.id }, label = { Text(a.name) })
+            if (type == BudgetTransactionType.TRANSFER) {
+                Text("From account")
+                activeAccounts.forEach { a -> FilterChip(fromAccountId == a.id, { fromAccountId = a.id }, label = { Text(a.name) }) }
+                Text("To account")
+                activeAccounts.filter { it.id != fromAccountId }.forEach { a ->
+                    FilterChip(toAccountId == a.id, { toAccountId = a.id }, label = { Text(a.name) })
+                }
+            } else {
+                Text("Category")
+                available.chunked(2).forEach { row -> Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    row.forEach { category -> FilterChip(categoryId == category.id, { categoryId = category.id }, label = { Text(category.name) }) }
+                } }
+                Text("Account")
+                activeAccounts.forEach { a -> FilterChip(accountId == a.id, { accountId = a.id }, label = { Text(a.name) }) }
+                if (type == BudgetTransactionType.REFUND) {
+                    Text("Original expense")
+                    refundable.forEach { expense ->
+                        FilterChip(relatedId == expense.id, { relatedId = expense.id },
+                            label = { Text("${expense.date} · ${money(expense.amountMinor)}") })
+                    }
+                }
             }
-            OutlinedTextField(dateText, { dateText = it.take(10) }, label = { Text("Date (YYYY-MM-DD)") }, singleLine = true, isError = date == null)
-            OutlinedTextField(note, { note = it.take(120) }, label = { Text("Note (optional)") }, singleLine = true)
+            OutlinedTextField(dateText, { dateText = it.take(10) }, label = { Text("Date (YYYY-MM-DD)") },
+                singleLine = true, isError = date == null, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(note, { note = it.take(120) }, label = { Text("Note (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             if (amountText.isNotBlank() && (amount == null || amount <= 0L)) Text("Enter a positive amount with up to two decimal places.", color = MaterialTheme.colorScheme.error)
             if (date == null) Text("Enter a valid date.", color = MaterialTheme.colorScheme.error)
+            if (type == BudgetTransactionType.REFUND && refundable.isEmpty()) Text("Add an expense before recording a refund.", color = MaterialTheme.colorScheme.error)
         }
     }, confirmButton = {
-        Button(enabled = amount != null && amount > 0L && date != null && categoryId.isNotBlank() && accountId.isNotBlank(),
-            onClick = { onSave(BudgetTransaction(initial?.id ?: UUID.randomUUID().toString(), type, amount!!, "PKR", date!!, categoryId, accountId, note = note.trim())) }) {
-            Text("Save")
-        }
+        Button(enabled = amount != null && amount > 0L && date != null && validDetails,
+            onClick = {
+                val tx = when (type) {
+                    BudgetTransactionType.TRANSFER -> BudgetTransaction(initial?.id ?: UUID.randomUUID().toString(),
+                        type, amount!!, "PKR", date!!, fromAccountId = fromAccountId, toAccountId = toAccountId, note = note.trim())
+                    BudgetTransactionType.REFUND -> {
+                        val original = refundable.first { it.id == relatedId }
+                        BudgetTransaction(initial?.id ?: UUID.randomUUID().toString(), type, amount!!, "PKR", date!!,
+                            categoryId = original.categoryId, accountId = accountId, relatedTransactionId = relatedId, note = note.trim())
+                    }
+                    else -> BudgetTransaction(initial?.id ?: UUID.randomUUID().toString(), type, amount!!, "PKR", date!!,
+                        categoryId = categoryId, accountId = accountId, note = note.trim())
+                }
+                onSave(tx)
+            }) { Text("Save") }
     }, dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
 }
 
