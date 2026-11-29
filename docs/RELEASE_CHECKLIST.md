@@ -7,6 +7,7 @@ This checklist separates automated checks from release-owner actions. A green CI
 - [ ] JVM tests pass.
 - [ ] Android Lint passes for the debug variant with no fatal findings.
 - [ ] Debug APK and Android instrumentation-test APK assemble.
+- [ ] Unsigned minified release APK and AAB assemble in CI to exercise R8 and resource shrinking.
 - [ ] Compose emulator smoke tests pass.
 - [ ] Install/upgrade smoke test installs versionCode 1, writes a local preference marker, installs versionCode 2 over it, and verifies the marker remains.
 - [ ] Signed, minified release APK and AAB build from the protected main branch using repository secrets.
