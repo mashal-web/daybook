@@ -51,7 +51,7 @@ import java.time.format.DateTimeFormatter
 import kotlin.math.max
 
 @Composable
-fun AutomaticPrayerPanel() {
+fun AutomaticPrayerPanel(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var settings by remember { mutableStateOf(PrayerSettingsStore.load(context)) }
 
@@ -107,7 +107,7 @@ fun AutomaticPrayerPanel() {
     )
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
