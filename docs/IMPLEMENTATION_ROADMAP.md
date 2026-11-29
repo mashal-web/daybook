@@ -1,8 +1,7 @@
 # Daybook Implementation Roadmap
 
-**Branch:** `rebuild/android-native`  
-**Base:** `main`  
-**Rule:** Keep `main` unchanged until the user explicitly approves merging.
+**Implementation branch:** `rebuild/android-native`  
+**Integration:** Changes are reviewed and merged through pull requests into `main`.
 
 ## Phase 2 — Budget management (feature implementation complete; verification required)
 
@@ -61,6 +60,6 @@
 
 ## Cross-phase rules
 
-- Keep all work on `rebuild/android-native`; do not change `main` without explicit approval.
+- Use pull requests for changes to `main` and require successful automated checks.
 - Never mark a phase complete based on UI appearance alone.
 - Preserve existing user data during migration and restore.
