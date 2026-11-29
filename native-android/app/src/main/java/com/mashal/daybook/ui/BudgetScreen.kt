@@ -358,8 +358,12 @@ private fun TransactionDialog(
         BudgetTransactionType.TRANSFER -> fromAccountId.isNotBlank() && toAccountId.isNotBlank() && fromAccountId != toAccountId
         BudgetTransactionType.REFUND -> {
             val original = refundable.firstOrNull { it.id == relatedId }
-            original != null && accountId.isNotBlank() && categoryId.isNotBlank() &&
-                amount != null && amount <= original.amountMinor
+            val alreadyRefunded = existingTransactions.filter {
+                it.type == BudgetTransactionType.REFUND && it.relatedTransactionId == relatedId && it.id != initial?.id
+            }.sumOf { it.amountMinor }
+            original != null && accountId == original.accountId && categoryId.isNotBlank() &&
+                date != null && !date.isBefore(original.date) && amount != null &&
+                amount <= (original.amountMinor - alreadyRefunded).coerceAtLeast(0L)
         }
         else -> categoryId.isNotBlank() && accountId.isNotBlank()
     }
@@ -389,7 +393,7 @@ private fun TransactionDialog(
                 if (type == BudgetTransactionType.REFUND) {
                     Text("Original expense")
                     refundable.forEach { expense ->
-                        FilterChip(relatedId == expense.id, { relatedId = expense.id },
+                        FilterChip(relatedId == expense.id, { relatedId = expense.id; accountId = expense.accountId.orEmpty() },
                             label = { Text("${expense.date} · ${money(expense.amountMinor)}") })
                     }
                 }
