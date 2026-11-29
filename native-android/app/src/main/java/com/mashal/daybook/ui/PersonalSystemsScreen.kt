@@ -130,7 +130,7 @@ fun PersonalSystemsScreen() {
                 )
                 PersonalTab.Focus -> FocusPanel(context)
                 PersonalTab.Wellbeing -> WellbeingPanel(context)
-                PersonalTab.Prayer -> PrayerPanel(context)
+                PersonalTab.Prayer -> AutomaticPrayerPanel()
             }
         }
     }
