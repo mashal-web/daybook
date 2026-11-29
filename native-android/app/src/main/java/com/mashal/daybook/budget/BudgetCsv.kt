@@ -23,18 +23,33 @@ object BudgetCsv {
                     tx.date.format(DateTimeFormatter.ISO_LOCAL_DATE),
                     tx.type.name,
                     BigDecimal.valueOf(tx.amountMinor, 2).toPlainString(),
-                    tx.currencyCode,
-                    tx.categoryId?.let { categoryNames[it] ?: it }.orEmpty(),
-                    tx.accountId?.let { accountNames[it] ?: it }.orEmpty(),
-                    tx.fromAccountId?.let { accountNames[it] ?: it }.orEmpty(),
-                    tx.toAccountId?.let { accountNames[it] ?: it }.orEmpty(),
-                    tx.relatedTransactionId.orEmpty(),
-                    tx.note
+                    safeText(tx.currencyCode),
+                    safeText(tx.categoryId?.let { categoryNames[it] ?: it }.orEmpty()),
+                    safeText(tx.accountId?.let { accountNames[it] ?: it }.orEmpty()),
+                    safeText(tx.fromAccountId?.let { accountNames[it] ?: it }.orEmpty()),
+                    safeText(tx.toAccountId?.let { accountNames[it] ?: it }.orEmpty()),
+                    safeText(tx.relatedTransactionId.orEmpty()),
+                    safeText(tx.note)
                 )
             }
         return (listOf(columns) + rows).joinToString("\r\n") { row ->
             row.joinToString(",") { escape(it) }
         } + "\r\n"
+    }
+
+    /**
+     * Prefix user-controlled text that spreadsheet programs may interpret as formulas.
+     * Numeric/date/type columns remain machine-readable and are not prefixed.
+     */
+    private fun safeText(value: String): String {
+        val firstMeaningful = value.firstOrNull { it != ' ' && it != '\\t' }
+        return if (firstMeaningful == '=' || firstMeaningful == '+' ||
+            firstMeaningful == '-' || firstMeaningful == '@' ||
+            firstMeaningful == '\\t' || firstMeaningful == '\\r') {
+            "'$value"
+        } else {
+            value
+        }
     }
 
     private fun escape(value: String): String {
