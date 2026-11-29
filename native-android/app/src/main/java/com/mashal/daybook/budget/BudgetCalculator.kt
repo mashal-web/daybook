@@ -30,14 +30,38 @@ object BudgetCalculator {
             matching.sumOf { if (it.type == BudgetTransactionType.TRANSFER) it.amountMinor else 0L })
     }
 
-    fun categorySummary(transactions: Iterable<BudgetTransaction>, budget: CategoryBudget): CategoryBudgetSummary {
+    fun categorySummary(
+        transactions: Iterable<BudgetTransaction>,
+        budget: CategoryBudget,
+        allBudgets: Iterable<CategoryBudget> = emptyList()
+    ): CategoryBudgetSummary {
         val matching = transactions.filter {
             YearMonth.from(it.date) == budget.period && it.currencyCode == budget.currencyCode && it.categoryId == budget.categoryId
         }
         val expenses = matching.sumOf { if (it.type == BudgetTransactionType.EXPENSE) it.amountMinor else 0L }
         val refunds = matching.sumOf { if (it.type == BudgetTransactionType.REFUND) it.amountMinor else 0L }
+        val previousBudget = allBudgets.firstOrNull {
+            it.categoryId == budget.categoryId && it.currencyCode == budget.currencyCode &&
+                it.period == budget.period.minusMonths(1)
+        }
+        val previousRollover = if (budget.rolloverEnabled && previousBudget != null) {
+            categorySummary(transactions, previousBudget, allBudgets).availableMinor.coerceAtLeast(0L)
+        } else 0L
         return CategoryBudgetSummary(budget.categoryId, budget.currencyCode, budget.limitMinor,
-            if (budget.rolloverEnabled) budget.openingRolloverMinor else 0L, expenses - refunds)
+            if (budget.rolloverEnabled) budget.openingRolloverMinor + previousRollover else 0L, expenses - refunds)
+    }
+
+    fun monthlyBudgetAvailable(
+        transactions: Iterable<BudgetTransaction>,
+        budget: MonthlyBudgetLimit,
+        allBudgets: Iterable<MonthlyBudgetLimit>
+    ): Long {
+        val previous = allBudgets.firstOrNull { it.period == budget.period.minusMonths(1) && it.currencyCode == budget.currencyCode }
+        val previousRollover = if (budget.rolloverEnabled && previous != null) {
+            monthlyBudgetAvailable(transactions, previous, allBudgets).coerceAtLeast(0L)
+        } else 0L
+        val spending = monthlySummary(transactions, budget.period, budget.currencyCode).netExpenseMinor
+        return budget.availableMinor(spending, previousRollover)
     }
 
     fun accountBalances(accounts: Iterable<BudgetAccount>, transactions: Iterable<BudgetTransaction>): List<AccountBalance> =
