@@ -78,6 +78,7 @@ fun BudgetScreen(modifier: Modifier = Modifier) {
     var editing by remember { mutableStateOf<BudgetTransaction?>(null) }
     var confirmDelete by remember { mutableStateOf<BudgetTransaction?>(null) }
     var month by remember { mutableStateOf(YearMonth.now()) }
+    var transactionQuery by remember { mutableStateOf("") }
     var showLimitDialog by remember { mutableStateOf(false) }
     var showMonthlyLimitDialog by remember { mutableStateOf(false) }
     var showGoalDialog by remember { mutableStateOf(false) }
@@ -224,13 +225,19 @@ fun BudgetScreen(modifier: Modifier = Modifier) {
                     Text("Transactions", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text("${monthly.size} records", style = MaterialTheme.typography.bodySmall)
                 }
+                OutlinedTextField(transactionQuery, { transactionQuery = it }, label = { Text("Search category, note or type") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth())
             }
             if (loadError != null) item {
                 Text("Saved budget data could not be read. Existing data has not been overwritten. Recover it from a backup before editing. Details: $loadError",
                     color = MaterialTheme.colorScheme.error)
             }
             if (saveError != null) item { Text(saveError!!, color = MaterialTheme.colorScheme.error) }
-            val visible = monthly.sortedByDescending { it.date }
+            val visible = monthly.filter { tx ->
+                val categoryName = categories.firstOrNull { it.id == tx.categoryId }?.name.orEmpty()
+                transactionQuery.isBlank() || tx.note.contains(transactionQuery, true) ||
+                    categoryName.contains(transactionQuery, true) || tx.type.name.contains(transactionQuery, true)
+            }.sortedByDescending { it.date }
             if (visible.isEmpty()) item { Text("No transactions this month. Use + to add income or spending.") }
             items(visible, key = { it.id }) { tx ->
                 val category = categories.firstOrNull { it.id == tx.categoryId }?.name ?: if (tx.type == BudgetTransactionType.TRANSFER) "Transfer" else "Other"
