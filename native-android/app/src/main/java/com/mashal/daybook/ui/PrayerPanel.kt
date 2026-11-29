@@ -58,7 +58,14 @@ fun AutomaticPrayerPanel() {
     var methodMenu by remember { mutableStateOf(false) }
     var monthlyView by remember { mutableStateOf(false) }
     var showAdjustments by remember { mutableStateOf(false) }
-    var reminderMessage by remember { mutableStateOf("") }\n    var locationMessage by remember { mutableStateOf("") }\n    val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->\n        if (granted) DevicePrayerLocation.request(context) { location, error ->\n            if (location != null) update(settings.copy(locationId = "device", customLatitude = location.latitude, customLongitude = location.longitude, customTimeZone = location.timeZone))\n            locationMessage = error ?: "Using approximate device location."\n        } else locationMessage = "Location permission was denied. You can select a city manually."\n    }
+    var reminderMessage by remember { mutableStateOf("") }
+    var locationMessage by remember { mutableStateOf("") }
+    val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) DevicePrayerLocation.request(context) { location, error ->
+            if (location != null) update(settings.copy(locationId = "device", customLatitude = location.latitude, customLongitude = location.longitude, customTimeZone = location.timeZone))
+            locationMessage = error ?: "Using approximate device location."
+        } else locationMessage = "Location permission was denied. You can select a city manually."
+    }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) update(settings.copy(remindersEnabled = true))
         else reminderMessage = "Allow notifications in Android settings to receive prayer reminders."
