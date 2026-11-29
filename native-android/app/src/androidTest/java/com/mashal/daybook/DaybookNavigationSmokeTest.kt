@@ -21,10 +21,23 @@ class DaybookNavigationSmokeTest {
         compose.onNodeWithText("DAYBOOK  /  YOUR PERSONAL WORKSPACE").assertIsDisplayed()
 
         compose.onNodeWithContentDescription("Planner").performClick()
-        compose.onNodeWithText("Your schedule, arranged around your life").assertIsDisplayed()
+        compose.onNodeWithText("Your schedule stays on this device and works offline.").assertIsDisplayed()
 
         compose.onNodeWithContentDescription("Tasks").performClick()
         compose.onNodeWithText("Your task list is clear").assertIsDisplayed()
+    }
+
+    @Test
+    fun budgetWorkspaceShowsCoreManagementSections() {
+        compose.onNodeWithContentDescription("Work").performClick()
+        compose.onNodeWithText("Budget").performClick()
+
+        compose.onNodeWithText("Monthly spending limit").assertIsDisplayed()
+        compose.onNodeWithText("Accounts").assertIsDisplayed()
+        compose.onNodeWithText("Categories").assertIsDisplayed()
+        compose.onNodeWithText("Savings goals").assertIsDisplayed()
+        compose.onNodeWithText("Recurring rules").assertIsDisplayed()
+        compose.onNodeWithText("Transactions").assertIsDisplayed()
     }
 
     @Test
