@@ -153,13 +153,13 @@ fun WorkspaceScreen() {
             Text("Keep projects and university courses organized in one place.",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = !showingCourses && !showingPersonal && !showingBackup, onClick = { showingCourses = false; showingPersonal = false; showingBackup = false },
+                FilterChip(selected = !showingCourses && !showingPersonal && !showingBackup && !showingBudget, onClick = { showingCourses = false; showingPersonal = false; showingBackup = false; showingBudget = false },
                     label = { Text("Projects") }, leadingIcon = { Icon(Icons.Outlined.FolderOpen, null) })
-                FilterChip(selected = showingCourses, onClick = { showingCourses = true; showingPersonal = false; showingBackup = false },
+                FilterChip(selected = showingCourses, onClick = { showingCourses = true; showingPersonal = false; showingBackup = false; showingBudget = false },
                     label = { Text("Academics") }, leadingIcon = { Icon(Icons.Outlined.School, null) })
-                FilterChip(selected = showingPersonal, onClick = { showingPersonal = true; showingBackup = false },
+                FilterChip(selected = showingPersonal, onClick = { showingPersonal = true; showingCourses = false; showingBackup = false; showingBudget = false },
                     label = { Text("Personal") })
-                FilterChip(selected = showingBackup, onClick = { showingBackup = true; showingPersonal = false; showingBudget = false },
+                FilterChip(selected = showingBackup, onClick = { showingBackup = true; showingCourses = false; showingPersonal = false; showingBudget = false },
                     label = { Text("Backup & AI") })
                 FilterChip(selected = showingBudget, onClick = { showingBudget = true; showingPersonal = false; showingBackup = false; showingCourses = false },
                     label = { Text("Budget") })
