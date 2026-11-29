@@ -151,6 +151,7 @@ fun BackupAssistantScreen() {
     val status = remember { mutableStateOf("Your data stays on this device unless you export a backup.") }
     val showRestoreConfirm = remember { mutableStateOf(false) }
     val pendingRestore = remember { mutableStateOf<String?>(null) }
+    val pendingRestoreWasEncrypted = remember { mutableStateOf(false) }
     val showExportPassword = remember { mutableStateOf(false) }
     val exportPassword = remember { mutableStateOf("") }
     val exportPasswordConfirm = remember { mutableStateOf("") }
@@ -213,6 +214,7 @@ fun BackupAssistantScreen() {
                     showRestorePassword.value = true
                 } else {
                     pendingRestore.value = raw
+                    pendingRestoreWasEncrypted.value = false
                     showRestoreConfirm.value = true
                 }
             }.onFailure {
@@ -347,6 +349,9 @@ fun BackupAssistantScreen() {
                             )
                         }.onSuccess { plaintext ->
                             pendingRestore.value = plaintext
+                            pendingRestoreWasEncrypted.value = true
+                            pendingEncryptedRestore.value = null
+                            restorePassword.value = ""
                             showRestorePassword.value = false
                             showRestoreConfirm.value = true
                             status.value = "Backup unlocked. Review the replacement confirmation."
@@ -354,7 +359,6 @@ fun BackupAssistantScreen() {
                             status.value = it.message ?: "Could not unlock backup."
                         }
                         restorePassword.value = ""
-                        pendingEncryptedRestore.value = null
                     }
                 ) { Text("Unlock") }
             },
@@ -389,7 +393,15 @@ fun BackupAssistantScreen() {
         AlertDialog(
             onDismissRequest = { showRestoreConfirm.value = false; pendingRestore.value = null },
             title = { Text("Replace Daybook data?") },
-            text = { Text("Restoring will replace the Daybook records covered by this backup. Older unencrypted backups may contain readable personal and financial data. Export your current data first if you may need it.") },
+            text = {
+                Text(
+                    if (pendingRestoreWasEncrypted.value) {
+                        "The encrypted backup password was verified. Restoring will replace the Daybook records covered by this backup. Export your current data first if you may need it."
+                    } else {
+                        "This backup is not password-encrypted and may contain readable personal and financial data. Restoring will replace the Daybook records covered by the backup. Continue only if you trust this file."
+                    }
+                )
+            },
             confirmButton = {
                 Button(onClick = {
                     val raw = pendingRestore.value
