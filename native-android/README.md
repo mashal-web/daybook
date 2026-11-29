@@ -27,8 +27,10 @@ Open **Work → Backup & AI**.
 
 - Export creates a version-4 JSON backup through Android's document picker.
 - Version 4 includes shared task/planner/work data, academic semesters/courses/timetable/attendance/assessments, personal habits/routines/focus/sleep/wellbeing records, profile/theme, budget and prayer settings. New academic and sleep records use the already-backed-up preference files, so no backup format bump is required.
-- Restore validates the Daybook format/version and included stores before changing data, asks for confirmation and replaces the included records.
+- Restore validates the Daybook format/version and every included preference store before changing data, asks for confirmation and replaces the included records. A pre-restore snapshot is retained for rollback if a store commit fails.
 - Version-1, version-2 and version-3 backups remain importable with their original store coverage.
+- **Export budget transactions (CSV)** creates a user-selected UTF-8 CSV file with transaction dates, types, exact decimal amounts, currencies, category/account names, transfer endpoints, refund references and notes. Commas, quotes and line breaks are escaped for CSV compatibility.
+- JSON backup and CSV export are manual only. Daybook does not upload files or sync data to a cloud service. JSON backups are not encrypted; protect exported files.
 - Keep exported backups in a safe location. Anyone with access to an unencrypted backup file can read its contents.
 - Restore should be tested with a real device backup before relying on it as the only copy.
 
@@ -75,7 +77,8 @@ A debug APK is for testing, not a signed production release.
 - [ ] Test habit/day rollover, streak calculations, sleep log persistence and focus timer lifecycle.
 - [ ] Verify GPA and attendance calculations against the university's official grading and attendance policies.
 - [ ] Export a backup, clear app data, restore it and verify records.
-- [ ] Test malformed and unsupported backup files.
+- [ ] Test malformed and unsupported backup files and recovery on a physical device.
+- [ ] Export CSV containing income, expenses, refunds and transfers; open it in a spreadsheet and verify quoting and amounts.
 - [ ] Verify responsive layout, dark mode, TalkBack labels and larger text.
 - [x] Add automated date/time validation unit tests and Compose navigation/persistence UI tests (CI execution must pass).
 - [ ] Configure secure AI provider integration and approval queue, if enabled.
