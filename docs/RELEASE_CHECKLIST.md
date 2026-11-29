@@ -65,6 +65,6 @@ The release workflow runs only when manually dispatched against main. It produce
 - [ ] Install clean release APK.
 - [ ] Upgrade from the previous signed release and verify tasks, planner events, budget, academic and personal records remain.
 - [ ] Verify notifications and approximate-location permission grant/denial paths.
-- [ ] Export and restore a real backup; verify the CSV in a spreadsheet.
+- [ ] Export a password-encrypted backup, restore it with the correct password, and verify a wrong password or modified ciphertext leaves current records unchanged.\n- [ ] Restore a legacy unencrypted v1–v4 backup and confirm the warning appears.\n- [ ] Export a CSV only after its unencrypted-data warning; open it in a spreadsheet and protect/delete the exported file.
 - [ ] Test TalkBack and larger text on the actual target devices.
 - [ ] Record the release version, commit SHA, device matrix and test results before distribution.
