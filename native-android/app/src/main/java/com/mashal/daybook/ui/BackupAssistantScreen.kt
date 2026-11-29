@@ -192,7 +192,7 @@ fun BackupAssistantScreen() {
                         tint = MaterialTheme.colorScheme.primary)
                     Text("Manual backup", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                 }
-                Text("Export tasks, planner events, projects, courses, habits, routines, focus sessions, wellbeing notes, prayer settings, budget transactions, categories, profile and theme preferences to a JSON file. Restore replaces the included Daybook records on this device.",
+                Text("Export tasks, planner events, projects, semesters, courses, class timetables, attendance, assessments, habits, routines, focus sessions, sleep logs, wellbeing notes, prayer settings, budget transactions, categories, profile and theme preferences to a JSON file. Restore replaces the included Daybook records on this device.",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Button(onClick = { exportLauncher.launch("daybook-backup.json") }, modifier = Modifier.fillMaxWidth()) {
                     androidx.compose.material3.Icon(Icons.Outlined.CloudUpload, contentDescription = null)
