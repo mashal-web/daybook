@@ -15,11 +15,26 @@ Native Android application built with Kotlin, Jetpack Compose and Material 3.
 
 - Home dashboard, editable profile name and persistent light/dark theme preference.
 - Tasks: create, edit, complete/reopen and delete, with optional due-date validation.
-- Planner: create, edit and delete dated events, with ISO date and chronological time-range validation.
+- Planner: offline month/week/day calendar, event CRUD, all-day and timed events, overlap warnings, reminders and calendar file exchange.
 - Work: project tracking, academic courses, habits, daily routines, focus timer, wellbeing check-in, automatic prayer timetable and backup/assistant information.
 - Insights: local activity summary.
 
 All current user records are stored locally using Android SharedPreferences. This is a lightweight first implementation; migration to a more robust database is a future hardening task.
+
+## Calendar and Google Calendar-compatible file exchange
+
+The internal Daybook calendar works offline and does not require a Google account.
+
+- Use **Import .ics** to select an iCalendar file through Android's document picker.
+- Review the import summary before applying it. Matching external UIDs update previously imported events; local-only Daybook events remain unchanged.
+- Use **Export .ics** to save all current Daybook events to a standard iCalendar file.
+- Google Calendar exchange is manual: export an iCalendar file from Google Calendar and import it into Daybook, or export from Daybook and import the file into Google Calendar.
+- No broad Android calendar permission, Google OAuth, Google Calendar API access or background synchronization is used.
+- All-day and same-day timed events are supported. Recurring events, multi-day timed events and malformed/unsupported records are skipped and counted instead of being silently converted into one-off events.
+- Calendar event reminders remain local to Daybook and are rescheduled after an import. Android inexact alarms may be delayed by Doze and battery policies.
+- The file import is limited to 2 MB and 5,000 event records per file.
+
+For Google Calendar, use its calendar settings/export tools to obtain an .ics file. To send Daybook events to Google Calendar, save the exported .ics file and use Google Calendar's import flow. The user controls both transfers.
 
 ## Backup and restore
 
@@ -61,8 +76,6 @@ gradle :app:connectedDebugAndroidTest
 
 GitHub Actions runs local JVM validation tests, compiles the debug APK and Android instrumentation-test APK, then boots an Android emulator and runs Compose UI tests. Passing CI is necessary but does not replace final physical-device QA.
 
-GitHub Actions builds a debug APK for pushes to `rebuild/android-native` and pull requests targeting `main`. Download the `daybook-debug-apk` artifact from a successful workflow run.
-
 A debug APK is for testing, not a signed production release.
 
 ## Release readiness checklist
@@ -70,11 +83,14 @@ A debug APK is for testing, not a signed production release.
 - [ ] Confirm latest GitHub Actions build succeeds.
 - [ ] Install and test on a physical Android device.
 - [ ] Test task, event, project and course CRUD and persistence.
+- [ ] Test .ics import/export using a Google Calendar export and a Daybook export.
+- [ ] Test duplicate event import and confirm local-only events are preserved.
+- [ ] Test calendar reminders, permission denial, device reboot and time changes.
 - [ ] Test habit/day rollover and focus timer lifecycle.
 - [ ] Export a backup, clear app data, restore it and verify records.
 - [ ] Test malformed and unsupported backup files.
 - [ ] Verify responsive layout, dark mode, TalkBack labels and larger text.
-- [x] Add automated date/time validation unit tests and Compose navigation/persistence UI tests (CI execution must pass).
+- [x] Add automated date/time validation and calendar interchange unit tests (CI execution must pass).
 - [ ] Configure secure AI provider integration and approval queue, if enabled.
 - [ ] Configure release signing and produce a release APK/AAB.
 
