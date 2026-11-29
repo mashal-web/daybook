@@ -1,5 +1,6 @@
 package com.mashal.daybook
 
+import com.mashal.daybook.ui.PlannerStorage
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.performScrollTo
