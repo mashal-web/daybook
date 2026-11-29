@@ -43,11 +43,15 @@ class BudgetCsvTest {
             BudgetTransaction(
                 "formula", BudgetTransactionType.EXPENSE, 1250,
                 date = LocalDate.parse("2026-11-05"),
+                categoryId = "misc",
+                accountId = "cash",
                 note = "  =HYPERLINK(\"https://example.invalid\",\"open\")"
             ),
             BudgetTransaction(
-                "negative", BudgetTransactionType.EXPENSE, -500,
+                "formula-plus", BudgetTransactionType.EXPENSE, 500,
                 date = LocalDate.parse("2026-11-06"),
+                categoryId = "misc",
+                accountId = "cash",
                 note = "+SUM(1,2)"
             )
         )
@@ -55,7 +59,7 @@ class BudgetCsvTest {
         val csv = BudgetCsv.export(transactions, emptyList(), emptyList())
 
         assertTrue(csv.contains("\"'  =HYPERLINK(\"\"https://example.invalid\"\",\"\"open\"\")\""))
-        assertTrue(csv.contains("-5.00,PKR"))
+        assertTrue(csv.contains("2026-11-06,EXPENSE,5.00,PKR"))
         assertTrue(csv.contains("\"'+SUM(1,2)\""))
     }
 }
