@@ -371,8 +371,11 @@ fun BudgetScreen(modifier: Modifier = Modifier) {
             .onFailure { saveError = "Goal save failed: ${it.message}" }
     }
     if (showRecurringDialog) RecurringDialog(categories.toList(), editingRecurring, onDismiss = { showRecurringDialog = false; editingRecurring = null }) { rule ->
-        val updated = recurring.toList() + rule
-        runCatching { BudgetStorage.saveRecurring(context, updated) }.onSuccess { recurring.clear(); recurring.addAll(updated); showRecurringDialog = false }
+        val updated = if (editingRecurring == null) recurring.toList() + rule
+            else recurring.map { if (it.id == rule.id) rule else it }
+        runCatching { BudgetStorage.saveRecurring(context, updated) }.onSuccess {
+            recurring.clear(); recurring.addAll(updated); showRecurringDialog = false; editingRecurring = null
+        }
             .onFailure { saveError = "Recurring rule save failed: ${it.message}" }
     }
     goalToDelete?.let { goal ->
@@ -644,28 +647,70 @@ private fun GoalDialog(onDismiss: () -> Unit, onSave: (SavingsGoal) -> Unit) {
 }
 
 @Composable
-private fun RecurringDialog(categories: List<BudgetCategory>, onDismiss: () -> Unit, onSave: (RecurringBudgetTransaction) -> Unit) {
-    var type by remember { mutableStateOf(BudgetTransactionType.EXPENSE) }
-    var amountText by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf("bills") }
-    var frequency by remember { mutableStateOf(RecurrenceFrequency.MONTHLY) }
-    var startText by remember { mutableStateOf(LocalDate.now().toString()) }
-    val available = categories.filter { !it.isArchived && it.type == if (type == BudgetTransactionType.INCOME) BudgetCategoryType.INCOME else BudgetCategoryType.EXPENSE }
+private fun RecurringDialog(
+    categories: List<BudgetCategory>,
+    initial: RecurringBudgetTransaction?,
+    onDismiss: () -> Unit,
+    onSave: (RecurringBudgetTransaction) -> Unit
+) {
+    var type by remember(initial?.id) { mutableStateOf(initial?.type ?: BudgetTransactionType.EXPENSE) }
+    var amountText by remember(initial?.id) {
+        mutableStateOf(initial?.let { BigDecimal.valueOf(it.amountMinor).movePointLeft(2).toPlainString() } ?: "")
+    }
+    var category by remember(initial?.id) { mutableStateOf(initial?.categoryId ?: "bills") }
+    var frequency by remember(initial?.id) { mutableStateOf(initial?.frequency ?: RecurrenceFrequency.MONTHLY) }
+    var startText by remember(initial?.id) { mutableStateOf(initial?.startsOn?.toString() ?: LocalDate.now().toString()) }
+    var endText by remember(initial?.id) { mutableStateOf(initial?.endsOn?.toString().orEmpty()) }
+    val available = categories.filter {
+        !it.isArchived && it.type == if (type == BudgetTransactionType.INCOME) BudgetCategoryType.INCOME else BudgetCategoryType.EXPENSE
+    }
     if (available.none { it.id == category }) category = available.firstOrNull()?.id.orEmpty()
-    val amount = runCatching { BigDecimal(amountText).movePointRight(2).setScale(0, RoundingMode.UNNECESSARY).longValueExact() }.getOrNull()
+    val amount = runCatching {
+        BigDecimal(amountText).movePointRight(2).setScale(0, RoundingMode.UNNECESSARY).longValueExact()
+    }.getOrNull()
     val start = runCatching { LocalDate.parse(startText) }.getOrNull()
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(if (initial == null) "Recurring transaction" else "Edit recurring rule") }, text = {
-        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Row { FilterChip(type == BudgetTransactionType.EXPENSE, { type = BudgetTransactionType.EXPENSE }, label = { Text("Expense") }); FilterChip(type == BudgetTransactionType.INCOME, { type = BudgetTransactionType.INCOME }, label = { Text("Income") }) }
-            OutlinedTextField(amountText, { amountText = it.filter { c -> c.isDigit() || c == '.' } }, label = { Text("Amount (PKR)") })
-            available.forEach { c -> FilterChip(category == c.id, { category = c.id }, label = { Text(c.name) }) }
-            RecurrenceFrequency.values().forEach { f -> FilterChip(frequency == f, { frequency = f }, label = { Text(f.name.lowercase()) }) }
-            OutlinedTextField(startText, { startText = it.take(10) }, label = { Text("First due date (YYYY-MM-DD)") })
-        }
-    }, confirmButton = { Button(enabled = amount != null && amount > 0L && start != null && category.isNotBlank(),
-        onClick = { onSave(RecurringBudgetTransaction(UUID.randomUUID().toString(), type, amount!!, categoryId = category,
-            frequency = frequency, startsOn = start!!, nextDueDate = start)) }) { Text("Save rule") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
+    val end = if (endText.isBlank()) null else runCatching { LocalDate.parse(endText) }.getOrNull()
+    val validEnd = endText.isBlank() || (end != null && start != null && !end.isBefore(start))
+    AlertDialog(onDismissRequest = onDismiss,
+        title = { Text(if (initial == null) "Recurring transaction" else "Edit recurring rule") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(type == BudgetTransactionType.EXPENSE, { type = BudgetTransactionType.EXPENSE }, label = { Text("Expense") })
+                    FilterChip(type == BudgetTransactionType.INCOME, { type = BudgetTransactionType.INCOME }, label = { Text("Income") })
+                }
+                OutlinedTextField(amountText, { amountText = it.filter { c -> c.isDigit() || c == '.' } },
+                    label = { Text("Amount (PKR)") })
+                available.forEach { c -> FilterChip(category == c.id, { category = c.id }, label = { Text(c.name) }) }
+                RecurrenceFrequency.values().forEach { f ->
+                    FilterChip(frequency == f, { frequency = f }, label = { Text(f.name.lowercase()) })
+                }
+                OutlinedTextField(startText, { startText = it.take(10) }, label = { Text("First due date (YYYY-MM-DD)") })
+                OutlinedTextField(endText, { endText = it.take(10) }, label = { Text("End date (optional YYYY-MM-DD)") },
+                    isError = !validEnd)
+                if (!validEnd) Text("End date must be on or after the first due date.", color = MaterialTheme.colorScheme.error)
+            }
+        },
+        confirmButton = {
+            Button(enabled = amount != null && amount > 0L && start != null && category.isNotBlank() && validEnd,
+                onClick = {
+                    val nextDue = if (initial == null || initial.startsOn != start) start!! else initial.nextDueDate
+                    onSave(RecurringBudgetTransaction(
+                        id = initial?.id ?: UUID.randomUUID().toString(),
+                        type = type,
+                        amountMinor = amount!!,
+                        categoryId = category,
+                        frequency = frequency,
+                        startsOn = start!!,
+                        endsOn = end,
+                        nextDueDate = nextDue,
+                        isActive = initial?.isActive ?: true,
+                        accountId = initial?.accountId ?: "cash"
+                    ))
+                }) { Text("Save rule") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
 }
 
 private fun money(minor: Long): String =
