@@ -7,6 +7,9 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -27,14 +30,17 @@ class DaybookNavigationSmokeTest {
         compose.onNodeWithText("Your schedule stays on this device and works offline.").assertIsDisplayed()
 
         compose.onNode(hasText("Tasks") and hasClickAction()).performClick()
-        compose.onNodeWithText("Your task list is clear").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Tasks").assertIsDisplayed()
+        compose.onNodeWithText("remaining", substring = true).assertIsDisplayed()
     }
 
     @Test
     fun budgetWorkspaceShowsCoreManagementSections() {
         compose.onNode(hasText("Work") and hasClickAction()).performClick()
+        compose.onNodeWithTag("workspace-tabs").performTouchInput { swipeLeft() }
         compose.onNodeWithText("Budget").performClick()
 
+        compose.onNodeWithText("Your money, accounts and monthly limits.").assertIsDisplayed()
         compose.onNodeWithText("Monthly spending limit").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Accounts").assertIsDisplayed()
         compose.onNodeWithText("Categories").performScrollTo().assertIsDisplayed()
@@ -47,14 +53,15 @@ class DaybookNavigationSmokeTest {
     fun prayerPanelShowsCalculatedTimesAndSettings() {
         compose.onNode(hasText("Work") and hasClickAction()).performClick()
         compose.onNodeWithText("Personal").performClick()
-        compose.onNodeWithText("Prayer").performScrollTo().performClick()
+        compose.onNodeWithTag("personal-tabs").performTouchInput { swipeLeft() }
+        compose.onNodeWithText("Prayer").performClick()
 
         compose.onNodeWithText("Prayer times").assertIsDisplayed()
         compose.onNodeWithText("Karachi ▾").assertIsDisplayed()
         compose.onNodeWithText("Hanafi").assertIsDisplayed()
         compose.onNodeWithText("Shafi").assertIsDisplayed()
         compose.onNodeWithText("Use device location").assertIsDisplayed()
-        compose.onNodeWithText("Prayer reminders").assertIsDisplayed()
+        compose.onNodeWithText("Prayer reminders").performScrollTo().assertIsDisplayed()
     }
 
     @Test
