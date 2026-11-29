@@ -32,6 +32,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.json.JSONArray
 import org.json.JSONObject
+import com.mashal.daybook.budget.BudgetCsv
+import com.mashal.daybook.budget.BudgetStorage
 import java.time.Instant
 
 internal object DaybookBackup {
@@ -160,6 +162,27 @@ fun BackupAssistantScreen() {
             }
         }
     }
+    val csvExportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                val csv = BudgetCsv.export(
+                    BudgetStorage.loadTransactions(context),
+                    BudgetStorage.loadCategories(context),
+                    BudgetStorage.loadAccounts(context)
+                )
+                context.contentResolver.openOutputStream(uri)?.use { stream ->
+                    stream.write(csv.toByteArray(Charsets.UTF_8))
+                } ?: error("Could not open the selected CSV file.")
+            }.onSuccess {
+                status.value = "Budget CSV exported successfully."
+            }.onFailure {
+                status.value = "Budget CSV export failed: ${it.message ?: "unknown error"}"
+            }
+        }
+    }
+
     val importLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -192,7 +215,7 @@ fun BackupAssistantScreen() {
                         tint = MaterialTheme.colorScheme.primary)
                     Text("Manual backup", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                 }
-                Text("Export tasks, planner events, projects, courses, habits, routines, focus sessions, wellbeing notes, prayer settings, budget transactions, categories, profile and theme preferences to a JSON file. Restore replaces the included Daybook records on this device.",
+                Text("Export tasks, planner events, projects, semesters, courses, class timetables, attendance, assessments, habits, routines, focus sessions, sleep logs, wellbeing notes, prayer settings, budget transactions, categories, profile and theme preferences to a JSON file. Restore replaces the included Daybook records on this device.",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Button(onClick = { exportLauncher.launch("daybook-backup.json") }, modifier = Modifier.fillMaxWidth()) {
                     androidx.compose.material3.Icon(Icons.Outlined.CloudUpload, contentDescription = null)
@@ -202,6 +225,10 @@ fun BackupAssistantScreen() {
                     modifier = Modifier.fillMaxWidth()) {
                     androidx.compose.material3.Icon(Icons.Outlined.CloudDownload, contentDescription = null)
                     Text("  Choose backup to restore")
+                }
+                OutlinedButton(onClick = { csvExportLauncher.launch("daybook-budget.csv") },
+                    modifier = Modifier.fillMaxWidth()) {
+                    Text("  Export budget transactions (CSV)")
                 }
                 Text(status.value, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
