@@ -40,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.json.JSONArray
@@ -118,7 +119,7 @@ fun WorkspaceScreen() {
                 Text("Project records could not be loaded or saved: $storageError. Changes are disabled to protect existing data.",
                     color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("workspace-tabs"),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = !showingAcademics && !showingPersonal && !showingBackup && !showingBudget,
                     onClick = { showingAcademics = false; showingPersonal = false; showingBackup = false; showingBudget = false },
