@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import com.mashal.daybook.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -61,7 +62,6 @@ import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import com.mashal.daybook.ui.theme.DaybookTheme
 
 private enum class DaybookTab(val label: String) {
@@ -159,7 +159,7 @@ private fun HomeScreen(
     }
     val firstName = displayName.trim().split(Regex("\\s+")).firstOrNull().orEmpty()
     val dateLabel = today.format(
-        DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.getDefault())
+        DateTimeFormatter.ofPattern("EEEE, d MMMM", LocalLocale.current.platformLocale)
     )
 
     LazyColumn(
