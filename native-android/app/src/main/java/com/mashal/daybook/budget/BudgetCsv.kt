@@ -42,10 +42,10 @@ object BudgetCsv {
      * Numeric/date/type columns remain machine-readable and are not prefixed.
      */
     private fun safeText(value: String): String {
-        val firstMeaningful = value.firstOrNull { it != ' ' && it != '\\t' }
+        val firstMeaningful = value.firstOrNull { it != ' ' && it != '\t' }
         return if (firstMeaningful == '=' || firstMeaningful == '+' ||
             firstMeaningful == '-' || firstMeaningful == '@' ||
-            firstMeaningful == '\\t' || firstMeaningful == '\\r') {
+            firstMeaningful == '\t' || firstMeaningful == '\r') {
             "'$value"
         } else {
             value
