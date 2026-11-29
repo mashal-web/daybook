@@ -30,6 +30,8 @@ internal object DaybookBackupCrypto {
 
     fun isEncrypted(raw: String): Boolean = raw.startsWith("$HEADER\n")
 
+    private fun authenticatedHeader(): String = "$HEADER\n$VERSION\n$ITERATIONS"
+
     fun encrypt(plaintext: String, passphrase: String): String {
         require(passphrase.length >= MIN_PASSPHRASE_LENGTH) {
             "Use a backup password with at least 12 characters."
@@ -42,12 +44,16 @@ internal object DaybookBackupCrypto {
         val passwordChars = passphrase.toCharArray()
         val spec = PBEKeySpec(passwordChars, salt, ITERATIONS, KEY_BITS)
         var keyBytes: ByteArray? = null
+        var plaintextBytes: ByteArray? = null
+        var ciphertext: ByteArray? = null
         return try {
             keyBytes = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
                 .generateSecret(spec).encoded
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(keyBytes, "AES"), GCMParameterSpec(TAG_BITS, nonce))
-            val ciphertext = cipher.doFinal(plaintext.toByteArray(StandardCharsets.UTF_8))
+            cipher.updateAAD(authenticatedHeader().toByteArray(StandardCharsets.UTF_8))
+            plaintextBytes = plaintext.toByteArray(StandardCharsets.UTF_8)
+            ciphertext = cipher.doFinal(plaintextBytes)
             listOf(
                 HEADER,
                 VERSION,
@@ -60,6 +66,8 @@ internal object DaybookBackupCrypto {
             spec.clearPassword()
             passwordChars.fill('\u0000')
             keyBytes?.fill(0)
+            plaintextBytes?.fill(0)
+            ciphertext?.fill(0)
             salt.fill(0)
             nonce.fill(0)
         }
@@ -95,7 +103,13 @@ internal object DaybookBackupCrypto {
                 .generateSecret(spec).encoded
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(keyBytes, "AES"), GCMParameterSpec(TAG_BITS, nonce))
-            String(cipher.doFinal(ciphertext), StandardCharsets.UTF_8)
+            cipher.updateAAD(authenticatedHeader().toByteArray(StandardCharsets.UTF_8))
+            val plaintextBytes = cipher.doFinal(ciphertext)
+            try {
+                String(plaintextBytes, StandardCharsets.UTF_8)
+            } finally {
+                plaintextBytes.fill(0)
+            }
         } catch (_: AEADBadTagException) {
             throw IllegalArgumentException("Password is incorrect or the backup has been modified.")
         } finally {
