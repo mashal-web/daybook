@@ -35,10 +35,11 @@ import org.json.JSONObject
 import java.time.Instant
 
 private object DaybookBackup {
-    private val preferenceFiles = listOf("daybook_local_data", "daybook_personal_v1", "daybook_profile_v1")
-    private val legacyPreferenceFiles = listOf("daybook_local_data", "daybook_personal_v1")
+    private val preferenceFiles = listOf("daybook_local_data", "daybook_personal_v1", "daybook_profile_v1", "daybook_budget_v1")
+    private val versionOnePreferenceFiles = listOf("daybook_local_data", "daybook_personal_v1")
+    private val versionTwoPreferenceFiles = listOf("daybook_local_data", "daybook_personal_v1", "daybook_profile_v1")
     private const val FORMAT = "daybook-backup"
-    private const val VERSION = 2
+    private const val VERSION = 3
 
     fun export(context: Context): String {
         val root = JSONObject()
@@ -70,7 +71,11 @@ private object DaybookBackup {
         val backupVersion = root.optInt("version", -1)
         require(backupVersion >= 1 && backupVersion <= VERSION) { "This backup version is not supported." }
         val all = root.getJSONObject("preferences")
-        val storesToRestore = if (backupVersion == 1) legacyPreferenceFiles else preferenceFiles
+        val storesToRestore = when (backupVersion) {
+            1 -> versionOnePreferenceFiles
+            2 -> versionTwoPreferenceFiles
+            else -> preferenceFiles
+        }
 
         // Decode and validate every store before changing any local data.
         val decoded = storesToRestore.associateWith { file ->
@@ -162,7 +167,7 @@ fun BackupAssistantScreen() {
                         tint = MaterialTheme.colorScheme.primary)
                     Text("Manual backup", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                 }
-                Text("Export tasks, planner events, projects, courses, habits, routines, focus sessions, wellbeing notes, prayer settings, profile and theme preferences to a JSON file. Restore replaces the included Daybook records on this device.",
+                Text("Export tasks, planner events, projects, courses, habits, routines, focus sessions, wellbeing notes, prayer settings, budget transactions, categories, profile and theme preferences to a JSON file. Restore replaces the included Daybook records on this device.",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Button(onClick = { exportLauncher.launch("daybook-backup.json") }, modifier = Modifier.fillMaxWidth()) {
                     androidx.compose.material3.Icon(Icons.Outlined.CloudUpload, contentDescription = null)
