@@ -16,7 +16,7 @@ Native Android application built with Kotlin, Jetpack Compose and Material 3.
 - Home dashboard, editable profile name and persistent light/dark theme preference.
 - Tasks: create, edit, complete/reopen and delete, with optional due-date validation.
 - Planner: create, edit and delete dated events, with ISO date and chronological time-range validation.
-- Work: project tracking, academic courses, habits, daily routines, focus timer, wellbeing check-in, automatic prayer timetable and backup/assistant information.
+- Work: project tracking, academic semesters/courses, weekly class timetable, attendance, assessments, credit-weighted GPA, habits and explicit completion streaks, daily routines, focus timer/history, manual sleep logs, wellbeing check-in, automatic prayer timetable and backup/assistant information.
 - Insights: local activity summary.
 
 All current user records are stored locally using Android SharedPreferences. This is a lightweight first implementation; migration to a more robust database is a future hardening task.
@@ -26,7 +26,7 @@ All current user records are stored locally using Android SharedPreferences. Thi
 Open **Work → Backup & AI**.
 
 - Export creates a version-4 JSON backup through Android's document picker.
-- Version 4 includes shared task/planner/work data, personal systems, profile/theme, budget and prayer settings.
+- Version 4 includes shared task/planner/work data, academic semesters/courses/timetable/attendance/assessments, personal habits/routines/focus/sleep/wellbeing records, profile/theme, budget and prayer settings. New academic and sleep records use the already-backed-up preference files, so no backup format bump is required.
 - Restore validates the Daybook format/version and included stores before changing data, asks for confirmation and replaces the included records.
 - Version-1, version-2 and version-3 backups remain importable with their original store coverage.
 - Keep exported backups in a safe location. Anyone with access to an unencrypted backup file can read its contents.
@@ -72,7 +72,8 @@ A debug APK is for testing, not a signed production release.
 - [ ] Confirm latest GitHub Actions build succeeds.
 - [ ] Install and test on a physical Android device.
 - [ ] Test task, event, project and course CRUD and persistence.
-- [ ] Test habit/day rollover and focus timer lifecycle.
+- [ ] Test habit/day rollover, streak calculations, sleep log persistence and focus timer lifecycle.
+- [ ] Verify GPA and attendance calculations against the university's official grading and attendance policies.
 - [ ] Export a backup, clear app data, restore it and verify records.
 - [ ] Test malformed and unsupported backup files.
 - [ ] Verify responsive layout, dark mode, TalkBack labels and larger text.
