@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -75,7 +76,7 @@ class DaybookNavigationSmokeTest {
 
         compose.onNodeWithTag("academic-tabs").performTouchInput { swipeLeft() }
         compose.onNodeWithText("GPA").performClick()
-        compose.onNodeWithText("3.50").assertIsDisplayed()
+        compose.onAllNodesWithText("3.50").onFirst().assertIsDisplayed()
     }
 
     @Test
