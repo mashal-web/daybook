@@ -9,7 +9,6 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -17,7 +16,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -76,11 +74,11 @@ class DaybookNavigationSmokeTest {
         compose.onNodeWithText("Course code").performScrollTo().performTextInput("AT-9321")
         compose.onNodeWithText("Grade point (0.00–4.00, optional)").performScrollTo().performTextInput("3.5")
         compose.onNodeWithText("Save").assertIsEnabled().performClick()
-        assertTrue(compose.onNodeWithText("Academic Test Course 9321").fetchSemanticsNodes().isNotEmpty())
+        compose.onNodeWithText("Academic Test Course 9321").assertIsDisplayed()
 
         compose.onNodeWithTag("academic-tabs").performTouchInput { swipeLeft() }
         compose.onNodeWithText("GPA").performClick()
-        assertTrue(compose.onAllNodesWithText("3.50").fetchSemanticsNodes().isNotEmpty())
+        compose.onNodeWithText("3.50").assertIsDisplayed()
     }
 
     @Test
