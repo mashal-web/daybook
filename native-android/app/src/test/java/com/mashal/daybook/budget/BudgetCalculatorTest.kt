@@ -59,6 +59,21 @@ class BudgetCalculatorTest {
         assertFalse(BudgetCalculator.validateRefund(before, expense))
     }
 
+    @Test fun categoryRolloverCarriesForwardUnusedBudgetAcrossMonths() {
+        val october = CategoryBudget("food-oct", "food", YearMonth.of(2026, 10), 10_000L, rolloverEnabled = true)
+        val november = CategoryBudget("food-nov", "food", period, 10_000L, rolloverEnabled = true)
+        val result = BudgetCalculator.categorySummary(emptyList(), november, listOf(october, november))
+        assertEquals(10_000L, result.rolloverMinor)
+        assertEquals(20_000L, result.availableMinor)
+    }
+
+    @Test fun monthlyRolloverCarriesForwardUnusedBudget() {
+        val october = MonthlyBudgetLimit("oct", YearMonth.of(2026, 10), 10_000L, rolloverEnabled = true)
+        val november = MonthlyBudgetLimit("nov", period, 10_000L, rolloverEnabled = true)
+        val result = BudgetCalculator.monthlyBudgetAvailable(emptyList(), november, listOf(october, november))
+        assertEquals(20_000L, result)
+    }
+
     @Test fun accountBalancesIncludeTransfersButNotAsIncomeOrExpense() {
         val accounts = listOf(BudgetAccount("cash", "Cash", openingBalanceMinor = 10_000L), BudgetAccount("bank", "Bank"))
         val tx = listOf(
