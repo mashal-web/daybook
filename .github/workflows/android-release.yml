@@ -1,0 +1,74 @@
+name: Signed Android release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env:
+      DAYBOOK_RELEASE_KEYSTORE_BASE64: ${{ secrets.DAYBOOK_RELEASE_KEYSTORE_BASE64 }}
+      DAYBOOK_RELEASE_STORE_PASSWORD: ${{ secrets.DAYBOOK_RELEASE_STORE_PASSWORD }}
+      DAYBOOK_RELEASE_KEY_ALIAS: ${{ secrets.DAYBOOK_RELEASE_KEY_ALIAS }}
+      DAYBOOK_RELEASE_KEY_PASSWORD: ${{ secrets.DAYBOOK_RELEASE_KEY_PASSWORD }}
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v5
+        with:
+          ref: main
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android platform
+        run: sdkmanager "platforms;android-36"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.6.0"
+
+      - name: Validate secrets and prepare temporary keystore
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in DAYBOOK_RELEASE_KEYSTORE_BASE64 DAYBOOK_RELEASE_STORE_PASSWORD DAYBOOK_RELEASE_KEY_ALIAS DAYBOOK_RELEASE_KEY_PASSWORD; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing GitHub Actions secret: $name"
+              exit 1
+            fi
+          done
+          key_path="$RUNNER_TEMP/daybook-release.jks"
+          printf '%s' "$DAYBOOK_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$key_path"
+          test -s "$key_path"
+          echo "DAYBOOK_RELEASE_KEYSTORE_PATH=$key_path" >> "$GITHUB_ENV"
+
+      - name: Build minified, signed APK and AAB
+        run: gradle -p native-android :app:lintRelease :app:testReleaseUnitTest :app:assembleRelease :app:bundleRelease
+
+      - name: Upload signed release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: daybook-signed-release
+          path: |
+            native-android/app/build/outputs/apk/release/*.apk
+            native-android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Remove temporary keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/daybook-release.jks"
