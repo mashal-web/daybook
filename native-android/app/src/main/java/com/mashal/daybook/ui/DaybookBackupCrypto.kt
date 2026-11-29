@@ -54,7 +54,7 @@ internal object DaybookBackupCrypto {
             cipher.updateAAD(authenticatedHeader().toByteArray(StandardCharsets.UTF_8))
             plaintextBytes = plaintext.toByteArray(StandardCharsets.UTF_8)
             ciphertext = cipher.doFinal(plaintextBytes)
-            listOf(
+            val envelope = listOf(
                 HEADER,
                 VERSION,
                 ITERATIONS.toString(),
@@ -62,6 +62,10 @@ internal object DaybookBackupCrypto {
                 Base64.getEncoder().encodeToString(nonce),
                 Base64.getEncoder().encodeToString(ciphertext)
             ).joinToString("\n")
+            require(envelope.length <= MAX_ENVELOPE_CHARS) {
+                "Backup is too large to export. Reduce stored history and try again."
+            }
+            envelope
         } finally {
             spec.clearPassword()
             passwordChars.fill('\u0000')
