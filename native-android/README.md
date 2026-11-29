@@ -25,14 +25,23 @@ All current user records are stored locally using Android SharedPreferences. Thi
 
 Open **Work → Backup & AI**.
 
-- Export creates a version-2 JSON backup through Android's document picker.
-- Version 2 includes the shared task/planner/work store, personal-systems store and profile/theme preferences.
-- Restore validates the Daybook format/version and every included store before changing data, asks for confirmation and replaces the included records.
-- Version-1 backups remain importable for the two stores they originally contained; profile/theme values are left untouched when restoring a version-1 backup.
+- Export creates a version-4 JSON backup through Android's document picker.
+- Version 4 includes shared task/planner/work data, personal systems, profile/theme, budget and prayer settings.
+- Restore validates the Daybook format/version and included stores before changing data, asks for confirmation and replaces the included records.
+- Version-1, version-2 and version-3 backups remain importable with their original store coverage.
 - Keep exported backups in a safe location. Anyone with access to an unencrypted backup file can read its contents.
 - Restore should be tested with a real device backup before relying on it as the only copy.
 
-## Prayer times\n\n- Offline prayer calculations using the Adhan Kotlin library, with Karachi as the default city and calculation method.\n- Manual selection of supported Pakistani cities or optional approximate device location (coarse location permission only).\n- Hanafi/Shafi Asr selection, calculation method selection and per-prayer minute adjustments.\n- Daily and 30-day timetable, next-prayer countdown and opt-in notifications.\n- Reminder alarms are rescheduled after device boot, date changes and timezone changes. Android may delay inexact alarms; notification delivery depends on the user's notification permission and device settings.\n- Prayer times can differ from a local mosque timetable; users should compare and adjust them where needed.\n\n## AI status
+## Prayer times
+
+- Offline prayer calculations using the Adhan Kotlin library, with Karachi as the default city and calculation method.
+- Manual selection of supported Pakistani cities or optional approximate device location (coarse location permission only).
+- Hanafi/Shafi Asr selection, calculation method selection and per-prayer minute adjustments.
+- Daily and 30-day timetable, next-prayer countdown and opt-in notifications.
+- Reminder alarms are rescheduled after device boot, date changes and timezone changes. Android may delay inexact alarms; notification delivery depends on the user's notification permission and device settings.
+- Prayer times can differ from a local mosque timetable; users should compare and adjust them where needed.
+
+## AI status
 
 The AI provider is not connected. The screen documents the approval-first policy but does not claim to provide live AI responses. A provider, secure backend/proxy and explicit action-review implementation are still required before enabling AI features. Do not place a private provider API key in the Android app.
 
