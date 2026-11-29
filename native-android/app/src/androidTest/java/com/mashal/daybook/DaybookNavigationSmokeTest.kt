@@ -132,7 +132,11 @@ class DaybookNavigationSmokeTest {
         compose.onNodeWithText(eventTitle).assertIsDisplayed()
 
         compose.activityRule.scenario.recreate()
+        compose.activityRule.scenario.onActivity { activity ->
+            assertTrue(PlannerStorage.load(activity).any { it.title == eventTitle })
+        }
         compose.onNode(hasText("Planner") and hasClickAction()).performClick()
+        compose.onNodeWithText("Today").performClick()
         compose.onNodeWithText(eventTitle).assertIsDisplayed()
     }
 }
