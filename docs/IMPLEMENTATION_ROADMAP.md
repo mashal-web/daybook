@@ -16,11 +16,14 @@
 
 **Remaining phase-2 UI/verification work:** wire account/category-limit/recurring/savings-goal management into the Compose screen; add full transaction edit/delete/filters; test backup round-trip and persistence; pass unit, assemble and emulator UI CI before marking complete.
 
-## Phase 3 — Prayer-time calculation and reminders
-- Karachi default, manual location and optional device location.
-- Calculation method, Hanafi/Shafi Asr, offsets and corrections.
-- Daily/monthly timetable and reminders.
-- Validate timezones, date boundaries and permission denial.
+## Phase 3 — Prayer-time calculation and reminders (implementation in progress; CI verification required)
+- Offline Adhan-based calculation with Karachi default, six supported Pakistani cities and optional approximate device location using coarse permission.
+- Calculation method, Hanafi/Shafi Asr, per-prayer minute adjustments and persistent settings.
+- Daily and 30-day timetable, next-prayer countdown and opt-in notifications.
+- Alarm rescheduling after boot, system date changes and timezone changes.
+- Added calculation tests for ordered times, madhab differences, method differences, custom coordinates and adjustments.
+
+**Remaining phase-3 verification:** pass Android build and emulator tests; verify permission denial, location provider unavailable, timezone/date changes and notification delivery; compare times against trusted local timetables. Do not mark complete until CI and device QA pass.
 
 ## Phase 4 — Internal calendar and Google Calendar
 - Offline month/week/day calendar, event CRUD and reminders.
