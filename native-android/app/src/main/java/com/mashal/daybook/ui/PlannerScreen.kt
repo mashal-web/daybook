@@ -1,6 +1,9 @@
 package com.mashal.daybook.ui
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import android.content.Intent
 import android.provider.CalendarContract
 import android.widget.Toast
@@ -21,6 +24,9 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -293,6 +299,17 @@ private fun PlannerEventDialog(event: PlannerEvent?, existingEvents: List<Planne
     var end by remember(event?.id) { mutableStateOf(event?.endTime.orEmpty()) }
     var details by remember(event?.id) { mutableStateOf(event?.details.orEmpty()) }
     var reminder by remember(event?.id) { mutableIntStateOf(event?.reminderMinutes ?: 0) }
+    var pendingReminder by remember { mutableIntStateOf(0) }
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        reminder = if (granted) pendingReminder else 0
+    }
+    fun chooseReminder(minutes: Int) {
+        if (minutes > 0 && Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(LocalContext.current, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            pendingReminder = minutes
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else reminder = minutes
+    }
     val candidate = runCatching { PlannerEvent(event?.id ?: "new", title, date, start, end, details, reminder.takeIf { it > 0 }) }.getOrNull()
     val conflicts = candidate?.let { CalendarEventRules.conflicts(it, existingEvents) }.orEmpty()
     val validDate = date.isNotBlank() && DaybookValidation.isValidOptionalDate(date)
@@ -315,7 +332,7 @@ private fun PlannerEventDialog(event: PlannerEvent?, existingEvents: List<Planne
                 }
                 Text("Reminder", style = MaterialTheme.typography.labelLarge)
                 listOf(0 to "None", 10 to "10 min", 30 to "30 min", 60 to "1 hour", 1440 to "1 day").forEach { (minutes, label) ->
-                    FilterChip(selected = reminder == minutes, onClick = { reminder = minutes }, label = { Text(label) })
+                    FilterChip(selected = reminder == minutes, onClick = { chooseReminder(minutes) }, label = { Text(label) })
                 }
                 if (conflicts.isNotEmpty()) Text("This overlaps ${conflicts.joinToString { it.title }}. You can still save it.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 OutlinedTextField(details, { details = it }, label = { Text("Notes (optional)") }, minLines = 2, modifier = Modifier.fillMaxWidth())
