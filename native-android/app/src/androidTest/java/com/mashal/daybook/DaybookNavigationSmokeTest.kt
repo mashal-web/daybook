@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -34,10 +35,10 @@ class DaybookNavigationSmokeTest {
 
         compose.onNodeWithText("Monthly spending limit").assertIsDisplayed()
         compose.onNodeWithText("Accounts").assertIsDisplayed()
-        compose.onNodeWithText("Categories").assertIsDisplayed()
-        compose.onNodeWithText("Savings goals").assertIsDisplayed()
-        compose.onNodeWithText("Recurring rules").assertIsDisplayed()
-        compose.onNodeWithText("Transactions").assertIsDisplayed()
+        compose.onNodeWithText("Categories").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Savings goals").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Recurring rules").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Transactions").performScrollTo().assertIsDisplayed()
     }
 
     @Test
