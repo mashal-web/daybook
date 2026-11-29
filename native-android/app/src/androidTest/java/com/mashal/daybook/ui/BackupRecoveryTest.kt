@@ -93,4 +93,46 @@ class BackupRecoveryTest {
         }
     }
 
+
+    @Test
+    fun encryptedBackupRequiresPasswordAndRestoresOriginalData() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val local = context.getSharedPreferences("daybook_local_data", Context.MODE_PRIVATE)
+        val original = DaybookBackup.export(context)
+        try {
+            local.edit().putString("phase8_encrypted_marker", "saved-in-backup").commit()
+            val encrypted = DaybookBackup.exportEncrypted(context, "correct horse battery staple")
+            assertEquals(true, DaybookBackupCrypto.isEncrypted(encrypted))
+            local.edit().putString("phase8_encrypted_marker", "changed-after-export").commit()
+
+            assertThrows(IllegalArgumentException::class.java) {
+                DaybookBackupCrypto.decrypt(encrypted, "incorrect password")
+            }
+            assertEquals("changed-after-export", local.getString("phase8_encrypted_marker", null))
+
+            val plaintext = DaybookBackupCrypto.decrypt(encrypted, "correct horse battery staple")
+            DaybookBackup.restore(context, plaintext)
+            assertEquals("saved-in-backup", local.getString("phase8_encrypted_marker", null))
+        } finally {
+            DaybookBackup.restore(context, original)
+        }
+    }
+
+    @Test
+    fun legacyPlaintextBackupRemainsImportable() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val local = context.getSharedPreferences("daybook_local_data", Context.MODE_PRIVATE)
+        val original = DaybookBackup.export(context)
+        try {
+            local.edit().putString("phase8_legacy_marker", "legacy-value").commit()
+            val legacy = DaybookBackup.export(context)
+            assertEquals(false, DaybookBackupCrypto.isEncrypted(legacy))
+            local.edit().putString("phase8_legacy_marker", "changed").commit()
+            DaybookBackup.restore(context, legacy)
+            assertEquals("legacy-value", local.getString("phase8_legacy_marker", null))
+        } finally {
+            DaybookBackup.restore(context, original)
+        }
+    }
+
 }
