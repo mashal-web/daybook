@@ -42,16 +42,32 @@
 
 **Remaining phase-4 verification and scope:** run emulator tests for reminder creation/edit/deletion, permission denial, reboot/time changes, overlap warnings, all-day events and calendar export. This is manual one-way handoff, not bidirectional Google Calendar sync, background sync, or calendar import. Direct Google Calendar API/OAuth sync is not implemented.
 
-## Phase 5 — Academic and personal systems
+## Phase 5 — Academic and personal systems (implementation complete; CI and device verification required)
 
-- Courses, semesters, timetable, attendance, assessments and GPA.
-- Focus analytics, habits, routines, sleep and wellbeing.
-- Streaks based on explicit completed activity, not app opens.
+- Semester management with optional date ranges; deleting a semester with linked courses is blocked.
+- Course records with code, instructor, credit hours, notes and manually entered 0.00–4.00 grade points.
+- Weekly course timetable with 24-hour time validation and same-semester overlap detection.
+- Attendance records by course/date with present, absent, late and excused statuses; same-day entries update rather than duplicate.
+- Assessment records for quizzes, assignments, labs, midterms and finals, including marks and course weight. Course assessment weights are capped at 100%.
+- Semester GPA is credit-hour weighted and uses only grade points explicitly entered by the user. No institution-specific letter-grade conversion is assumed.
+- Attendance percentage counts present and late as attended and excludes excused sessions from the denominator; this rule is shown in-app and must be checked against the user's university policy.
+- Existing legacy course records are migrated into an “Imported courses” semester on first load. Original legacy records are retained; project data remains untouched.
+- Manual sleep log records bedtime/wake time and calculates overnight duration; history is stored locally, with a configurable sleep goal and 7-day average.
+- Habit streaks are calculated from explicitly completed daily habit records, not app opens. Existing focus-session history, daily target and streak analytics remain in place.
+- Academic and sleep records use existing preference files already included in version-4 manual backups; no backup-version bump is required.
 
-## Phase 6 — Backup and portability
+**Remaining phase-5 verification:** run JVM tests, Android APK assembly and emulator UI tests; verify legacy-course migration, semester/course persistence, timetable conflict checks, attendance/assessment calculations, GPA against official university grade points, sleep overnight calculations and backup/restore round-trip on a physical device. SharedPreferences JSON remains the current local MVP store.
 
-- Versioned backup/restore with preflight validation and recovery tests.
-- Optional CSV budget export; no automatic cloud sync.
+## Phase 6 — Backup and portability (implementation complete; CI and device verification required)
+
+- Preserve version-4 JSON backups and import compatibility for versions 1–3; no unnecessary format-version bump.
+- Decode every required preference store and reject unsupported formats, versions, missing stores or unsupported values before modifying local data.
+- Retain a pre-restore snapshot and attempt rollback across every included SharedPreferences file if a commit fails; surface rollback failures as suppressed errors.
+- Add emulator recovery tests proving malformed/incomplete backups leave current data untouched, plus version/format rejection tests.
+- Add optional UTF-8 CSV export of budget transactions through Android's document picker. Export includes date, type, exact decimal amount, currency, category/account labels, transfer endpoints, refund reference and notes; fields use RFC 4180 quote escaping and deterministic date/ID ordering.
+- Keep backups and exports user initiated and local; no automatic cloud sync or external upload.
+
+**Remaining phase-6 verification:** run JVM tests, APK and Android test APK assembly, emulator recovery tests, and manually export/open a CSV with commas, quotes, refunds and transfers on a physical device. Existing JSON backups remain unencrypted; users must protect exported files.
 
 ## Phase 7 — Polish and release
 
