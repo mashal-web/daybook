@@ -11,7 +11,8 @@ internal data class PlannerEvent(
     val startTime: String,
     val endTime: String,
     val details: String,
-    val reminderMinutes: Int? = null
+    val reminderMinutes: Int? = null,
+    val externalUid: String? = null
 )
 
 internal object CalendarEventRules {
