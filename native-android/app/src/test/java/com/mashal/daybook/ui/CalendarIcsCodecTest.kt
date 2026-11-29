@@ -117,6 +117,33 @@ END:VCALENDAR
     }
 
     @Test
+    fun missingUidUsesStableFallbackAndInvalidEndIsSkipped() {
+        val noUid = """BEGIN:VCALENDAR
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20261201
+SUMMARY:No UID
+END:VEVENT
+END:VCALENDAR
+"""
+        val first = CalendarIcsCodec.import(noUid, zone).events.single()
+        val second = CalendarIcsCodec.import(noUid, zone).events.single()
+        assertEquals(first.id, second.id)
+
+        val invalidEnd = """BEGIN:VCALENDAR
+BEGIN:VEVENT
+UID:bad-end
+DTSTART:20261201T090000
+DTEND:NOT-A-DATE
+SUMMARY:Invalid end
+END:VEVENT
+END:VCALENDAR
+"""
+        val result = CalendarIcsCodec.import(invalidEnd, zone)
+        assertTrue(result.events.isEmpty())
+        assertEquals(1, result.skippedUnsupported)
+    }
+
+    @Test
     fun rejectsNonCalendarInput() {
         try {
             CalendarIcsCodec.import("not a calendar", zone)
