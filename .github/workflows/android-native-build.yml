@@ -56,7 +56,7 @@ jobs:
           gradle-version: "9.6.0"
 
       - name: Assemble debug APK
-        run: gradle -p native-android :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleAndroidTest
+        run: gradle -p native-android :app:testDebugUnitTest :app:testReleaseUnitTest :app:lintDebug :app:lintRelease :app:assembleDebug :app:assembleAndroidTest :app:assembleRelease :app:bundleRelease
 
       - name: Enable KVM or allow software emulation
         run: |
