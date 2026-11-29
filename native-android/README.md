@@ -35,7 +35,11 @@ Open **Work → Backup & AI**.
 - Keep encrypted backups and their password separately. Anyone with access to an unencrypted CSV or legacy backup can read its contents.
 - Restore should be tested with a real device backup before relying on it as the only copy.
 
-## Security\n\nSee [docs/SECURITY.md](../docs/SECURITY.md) for the threat model, encryption details, permissions and reporting guidance. Local app records remain in Android app-private storage; individual SharedPreferences values are not independently encrypted by Daybook.\n\n## Prayer times
+## Security
+
+See [docs/SECURITY.md](../docs/SECURITY.md) for the threat model, encryption details, permissions and reporting guidance. Local app records remain in Android app-private storage; individual SharedPreferences values are not independently encrypted by Daybook.
+
+## Prayer times
 
 - Offline prayer calculations using the Adhan Kotlin library, with Karachi as the default city and calculation method.
 - Manual selection of supported Pakistani cities or optional approximate device location (coarse location permission only).
