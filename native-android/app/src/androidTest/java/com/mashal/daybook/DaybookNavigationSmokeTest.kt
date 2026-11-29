@@ -28,6 +28,20 @@ class DaybookNavigationSmokeTest {
     }
 
     @Test
+    fun prayerPanelShowsCalculatedTimesAndSettings() {
+        compose.onNodeWithContentDescription("Work").performClick()
+        compose.onNodeWithText("Personal").performClick()
+        compose.onNodeWithText("Prayer").performClick()
+
+        compose.onNodeWithText("Prayer times").assertIsDisplayed()
+        compose.onNodeWithText("Karachi ▾").assertIsDisplayed()
+        compose.onNodeWithText("Hanafi").assertIsDisplayed()
+        compose.onNodeWithText("Shafi").assertIsDisplayed()
+        compose.onNodeWithText("Use device location").assertIsDisplayed()
+        compose.onNodeWithText("Prayer reminders").assertIsDisplayed()
+    }
+
+    @Test
     fun taskAndPlannerRecordsSurviveActivityRecreation() {
         val taskTitle = "Persistence task 8472"
         compose.onNodeWithContentDescription("Tasks").performClick()
