@@ -51,6 +51,7 @@ fun AcademicsScreen() {
     val loaded = remember { runCatching { AcademicStorage.load(context) } }
     var data by remember { mutableStateOf(loaded.getOrElse { AcademicSnapshot() }) }
     var storageError by remember { mutableStateOf(loaded.exceptionOrNull()?.message) }
+    var validationMessage by remember { mutableStateOf<String?>(null) }
     var tab by remember { mutableStateOf(AcademicTab.Semesters) }
     var semesterId by remember { mutableStateOf(data.semesters.firstOrNull()?.id.orEmpty()) }
     var showSemesterEditor by remember { mutableStateOf(false) }
@@ -65,7 +66,7 @@ fun AcademicsScreen() {
     fun persist(next: AcademicSnapshot): Boolean = runCatching {
         AcademicStorage.save(context, next)
     }.fold(
-        { data = next; storageError = null; true },
+        { data = next; storageError = null; validationMessage = null; true },
         { storageError = it.message ?: "Academic data could not be saved."; false }
     )
 
@@ -100,6 +101,9 @@ fun AcademicsScreen() {
             if (storageError != null) {
                 Text("Academic records could not be loaded or saved: $storageError. Editing is disabled to protect existing data.",
                     color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+            if (validationMessage != null) {
+                Text(validationMessage!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
             Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("academic-tabs"),
@@ -205,7 +209,7 @@ fun AcademicsScreen() {
                                                 Text("${slot.startTime}–${slot.endTime}" + slot.room.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty(),
                                                     style = MaterialTheme.typography.bodySmall)
                                             }
-                                            IconButton(onClick = { persist(data.copy(timetable = data.timetable.filterNot { it.id == slot.id })) }) {
+                                            IconButton(enabled = storageError == null, onClick = { persist(data.copy(timetable = data.timetable.filterNot { it.id == slot.id })) }) {
                                                 Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete class slot")
                                             }
                                         }
@@ -239,7 +243,7 @@ fun AcademicsScreen() {
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Text("${record.date} · ${course?.name ?: "Course"} · ${record.status.lowercase()}",
                                         Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                                    IconButton(onClick = { persist(data.copy(attendance = data.attendance.filterNot { it.id == record.id })) }) {
+                                    IconButton(enabled = storageError == null, onClick = { persist(data.copy(attendance = data.attendance.filterNot { it.id == record.id })) }) {
                                         Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete attendance record")
                                     }
                                 }
@@ -260,7 +264,7 @@ fun AcademicsScreen() {
                                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                             Text("${item.title} · ${item.obtainedMarks}/${item.totalMarks} · ${item.weightPercent}% weight",
                                                 Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                                            IconButton(onClick = { persist(data.copy(assessments = data.assessments.filterNot { it.id == item.id })) }) {
+                                            IconButton(enabled = storageError == null, onClick = { persist(data.copy(assessments = data.assessments.filterNot { it.id == item.id })) }) {
                                                 Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete assessment")
                                             }
                                         }
@@ -325,7 +329,7 @@ fun AcademicsScreen() {
         val slot = AcademicClass(newAcademicId(), courseId, day, start, end, room)
         val semesterCourseIds = courses.map { it.id }.toSet()
         val semesterSlots = data.timetable.filter { it.courseId in semesterCourseIds }
-        if (AcademicCalculator.hasTimetableConflict(slot, semesterSlots)) storageError = "This class overlaps another saved class in this semester or has an invalid time range."
+        if (AcademicCalculator.hasTimetableConflict(slot, semesterSlots)) validationMessage = "This class overlaps another saved class in this semester or has an invalid time range."
         else if (persist(data.copy(timetable = data.timetable + slot))) showClassEditor = false
     }
     if (showAttendanceEditor) AttendanceEditorDialog(courses, onDismiss = { showAttendanceEditor = false }) { courseId, date, status ->
@@ -336,7 +340,7 @@ fun AcademicsScreen() {
     if (showAssessmentEditor) AssessmentEditorDialog(courses, onDismiss = { showAssessmentEditor = false }) { courseId, title, type, due, obtained, total, weight ->
         val usedWeight = data.assessments.filter { it.courseId == courseId }.sumOf { it.weightPercent }
         if (usedWeight + weight > 100.0001) {
-            storageError = "Assessment weights for this course cannot exceed 100%."
+            validationMessage = "Assessment weights for this course cannot exceed 100%."
         } else {
             val item = AcademicAssessment(newAcademicId(), courseId, title, type, due, obtained, total, weight)
             if (persist(data.copy(assessments = data.assessments + item))) showAssessmentEditor = false
