@@ -23,47 +23,45 @@ object DevicePrayerLocation {
             return
         }
         val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        val handler = Handler(Looper.getMainLooper())
+        val completed = AtomicBoolean(false)
+        lateinit var listener: LocationListener
+        lateinit var timeout: Runnable
+
+        fun finish(location: Location?, error: String?) {
+            if (!completed.compareAndSet(false, true)) return
+            handler.removeCallbacks(timeout)
+            runCatching { manager.removeUpdates(listener) }
+            onResult(location?.toPrayerLocation(), error)
+        }
+
+        timeout = Runnable { finish(null, "Could not determine your location. Choose a city manually.") }
+        listener = object : LocationListener {
+            override fun onLocationChanged(location: Location) = finish(location, null)
+            @Deprecated("Deprecated by Android")
+            override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
+            override fun onProviderEnabled(provider: String) = Unit
+            override fun onProviderDisabled(provider: String) {
+                finish(null, "Network location became unavailable. Choose a city manually.")
+            }
+        }
+
         try {
             val cached = manager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
             if (cached != null && System.currentTimeMillis() - cached.time in 0..MAX_CACHED_AGE_MILLIS) {
-                onResult(cached.toPrayerLocation(), null)
+                finish(cached, null)
                 return
             }
             if (!manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
-                onResult(null, "Network location is turned off. Choose a city manually.")
+                finish(null, "Network location is turned off. Choose a city manually.")
                 return
             }
-
-            val handler = Handler(Looper.getMainLooper())
-            val completed = AtomicBoolean(false)
-            lateinit var listener: LocationListener
-            fun finish(location: Location?, error: String?) {
-                if (!completed.compareAndSet(false, true)) return
-                handler.removeCallbacksAndMessages(listener)
-                runCatching { manager.removeUpdates(listener) }
-                onResult(location?.toPrayerLocation(), error)
-            }
-            listener = object : LocationListener {
-                override fun onLocationChanged(location: Location) {
-                    finish(location, null)
-                }
-                @Deprecated("Deprecated by Android")
-                override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
-                override fun onProviderEnabled(provider: String) = Unit
-                override fun onProviderDisabled(provider: String) {
-                    finish(null, "Network location became unavailable. Choose a city manually.")
-                }
-            }
-            handler.postAtTime(
-                { finish(null, "Could not determine your location. Choose a city manually.") },
-                listener,
-                android.os.SystemClock.uptimeMillis() + REQUEST_TIMEOUT_MILLIS
-            )
+            handler.postDelayed(timeout, REQUEST_TIMEOUT_MILLIS)
             manager.requestSingleUpdate(LocationManager.NETWORK_PROVIDER, listener, Looper.getMainLooper())
         } catch (_: SecurityException) {
-            onResult(null, "Location permission is required.")
+            finish(null, "Location permission is required.")
         } catch (_: IllegalArgumentException) {
-            onResult(null, "Network location is unavailable. Choose a city manually.")
+            finish(null, "Network location is unavailable. Choose a city manually.")
         }
     }
 
