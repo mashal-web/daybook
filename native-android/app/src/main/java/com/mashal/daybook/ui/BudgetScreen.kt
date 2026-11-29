@@ -83,6 +83,7 @@ fun BudgetScreen(modifier: Modifier = Modifier) {
     var showMonthlyLimitDialog by remember { mutableStateOf(false) }
     var showGoalDialog by remember { mutableStateOf(false) }
     var showAccountDialog by remember { mutableStateOf(false) }
+    var showCategoryDialog by remember { mutableStateOf(false) }
     var showRecurringDialog by remember { mutableStateOf(false) }
     var goalToAdjust by remember { mutableStateOf<SavingsGoal?>(null) }
     var saveError by remember { mutableStateOf<String?>(null) }
@@ -156,13 +157,40 @@ fun BudgetScreen(modifier: Modifier = Modifier) {
                 SectionHeader("Accounts") { showAccountDialog = true }
                 balances.forEach { balance ->
                     val account = accounts.firstOrNull { it.id == balance.accountId }
-                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(account?.name ?: balance.accountId)
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(account?.name ?: balance.accountId)
+                            if (account?.isArchived == true) Text("Archived", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                         Text(money(balance.balanceMinor), fontWeight = FontWeight.SemiBold)
+                        if (account != null && !account.isArchived) TextButton(enabled = accounts.count { !it.isArchived } > 1, onClick = {
+                            val updated = accounts.map { if (it.id == account.id) it.copy(isArchived = true) else it }
+                            runCatching { BudgetStorage.saveAccounts(context, updated) }.onSuccess {
+                                accounts.clear(); accounts.addAll(updated)
+                            }.onFailure { saveError = "Account update failed: ${it.message}" }
+                        }) { Text("Archive") }
                     }
                 }
                 Text("Transfers change account balances but are not income or expenses.", style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            item {
+                SectionHeader("Categories") { showCategoryDialog = true }
+                categories.forEach { category ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(category.name, fontWeight = FontWeight.Medium)
+                            Text(category.type.name.lowercase().replaceFirstChar { it.uppercase() } + if (category.isArchived) " · Archived" else "",
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        TextButton(enabled = !category.isArchived, onClick = {
+                            val updated = categories.map { if (it.id == category.id) it.copy(isArchived = true) else it }
+                            runCatching { BudgetStorage.saveCategories(context, updated) }.onSuccess {
+                                categories.clear(); categories.addAll(updated)
+                            }.onFailure { saveError = "Category update failed: ${it.message}" }
+                        }) { Text(if (category.isArchived) "Archived" else "Archive") }
+                    }
+                }
             }
             item {
                 SectionHeader("Category limits · ${month.month.name.lowercase().replaceFirstChar { it.uppercase() }}") { showLimitDialog = true }
@@ -283,6 +311,16 @@ fun BudgetScreen(modifier: Modifier = Modifier) {
                 }) { Text("Delete") }
             },
             dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Cancel") } })
+    }
+    if (showCategoryDialog) CategoryDialog(onDismiss = { showCategoryDialog = false }) { name, type ->
+        val duplicate = categories.any { it.name.equals(name, ignoreCase = true) && it.type == type }
+        if (duplicate) saveError = "A category with this name already exists."
+        else {
+            val updated = categories.toList() + BudgetCategory(UUID.randomUUID().toString(), name, type)
+            runCatching { BudgetStorage.saveCategories(context, updated) }.onSuccess {
+                categories.clear(); categories.addAll(updated); showCategoryDialog = false; saveError = null
+            }.onFailure { saveError = "Category save failed: ${it.message}" }
+        }
     }
     if (showAccountDialog) AccountDialog(accounts.toList(), onDismiss = { showAccountDialog = false }) { account ->
         val updated = accounts.toList() + account
@@ -445,6 +483,22 @@ private fun TransactionDialog(
                 onSave(tx)
             }) { Text("Save") }
     }, dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
+}
+
+@Composable
+private fun CategoryDialog(onDismiss: () -> Unit, onSave: (String, BudgetCategoryType) -> Unit) {
+    var name by remember { mutableStateOf("") }
+    var type by remember { mutableStateOf(BudgetCategoryType.EXPENSE) }
+    AlertDialog(onDismissRequest = onDismiss, title = { Text("Add category") }, text = {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(name, { name = it.take(60) }, label = { Text("Category name") }, singleLine = true)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(type == BudgetCategoryType.EXPENSE, { type = BudgetCategoryType.EXPENSE }, label = { Text("Expense") })
+                FilterChip(type == BudgetCategoryType.INCOME, { type = BudgetCategoryType.INCOME }, label = { Text("Income") })
+            }
+        }
+    }, confirmButton = { Button(enabled = name.isNotBlank(), onClick = { onSave(name.trim(), type) }) { Text("Add") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
 }
 
 @Composable
