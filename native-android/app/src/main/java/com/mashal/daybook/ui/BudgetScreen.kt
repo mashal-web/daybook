@@ -46,6 +46,7 @@ import com.mashal.daybook.budget.BudgetStorage
 import com.mashal.daybook.budget.BudgetTransaction
 import com.mashal.daybook.budget.BudgetTransactionType
 import com.mashal.daybook.budget.CategoryBudget
+import com.mashal.daybook.budget.MonthlyBudgetLimit
 import com.mashal.daybook.budget.RecurrenceFrequency
 import com.mashal.daybook.budget.RecurringBudgetTransaction
 import com.mashal.daybook.budget.SavingsGoal
@@ -64,24 +65,27 @@ fun BudgetScreen(modifier: Modifier = Modifier) {
     val accountLoad = remember { runCatching { BudgetStorage.loadAccounts(context) } }
     val limitLoad = remember { runCatching { BudgetStorage.loadCategoryBudgets(context) } }
     val goalLoad = remember { runCatching { BudgetStorage.loadSavingsGoals(context) } }
+    val monthlyLimitLoad = remember { runCatching { BudgetStorage.loadMonthlyBudgets(context) } }
     val recurringLoad = remember { runCatching { BudgetStorage.loadRecurring(context) } }
     val transactions = remember { mutableStateListOf<BudgetTransaction>().apply { addAll(transactionLoad.getOrDefault(emptyList())) } }
     val categories = remember { mutableStateListOf<BudgetCategory>().apply { addAll(categoryLoad.getOrDefault(BudgetStorage.defaultCategories())) } }
     val accounts = remember { mutableStateListOf<BudgetAccount>().apply { addAll(accountLoad.getOrDefault(listOf(BudgetAccount("cash", "Cash")))) } }
     val limits = remember { mutableStateListOf<CategoryBudget>().apply { addAll(limitLoad.getOrDefault(emptyList())) } }
     val goals = remember { mutableStateListOf<SavingsGoal>().apply { addAll(goalLoad.getOrDefault(emptyList())) } }
+    val monthlyLimits = remember { mutableStateListOf<MonthlyBudgetLimit>().apply { addAll(monthlyLimitLoad.getOrDefault(emptyList())) } }
     val recurring = remember { mutableStateListOf<RecurringBudgetTransaction>().apply { addAll(recurringLoad.getOrDefault(emptyList())) } }
     var showEditor by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<BudgetTransaction?>(null) }
     var confirmDelete by remember { mutableStateOf<BudgetTransaction?>(null) }
     var month by remember { mutableStateOf(YearMonth.now()) }
     var showLimitDialog by remember { mutableStateOf(false) }
+    var showMonthlyLimitDialog by remember { mutableStateOf(false) }
     var showGoalDialog by remember { mutableStateOf(false) }
     var showAccountDialog by remember { mutableStateOf(false) }
     var showRecurringDialog by remember { mutableStateOf(false) }
     var goalToAdjust by remember { mutableStateOf<SavingsGoal?>(null) }
     var saveError by remember { mutableStateOf<String?>(null) }
-    val loadError = listOf(transactionLoad, categoryLoad, accountLoad, limitLoad, goalLoad, recurringLoad)
+    val loadError = listOf(transactionLoad, categoryLoad, accountLoad, limitLoad, goalLoad, recurringLoad, monthlyLimitLoad)
         .firstNotNullOfOrNull { it.exceptionOrNull()?.message }
     val monthly = transactions.filter { YearMonth.from(it.date) == month }
     val summary = BudgetCalculator.monthlySummary(monthly, month)
@@ -131,6 +135,20 @@ fun BudgetScreen(modifier: Modifier = Modifier) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     MoneyCard("Income", summary.incomeMinor, Modifier.weight(1f), true)
                     MoneyCard("Net expenses", summary.netExpenseMinor, Modifier.weight(1f), false)
+                }
+            }
+            item {
+                SectionHeader("Monthly spending limit") { showMonthlyLimitDialog = true }
+                val monthlyLimit = monthlyLimits.firstOrNull { it.period == month }
+                if (monthlyLimit == null) {
+                    Text("No monthly limit set.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    val allowance = monthlyLimit.limitMinor + if (monthlyLimit.rolloverEnabled) monthlyLimit.openingRolloverMinor else 0L
+                    val remaining = allowance - summary.netExpenseMinor
+                    Text("${money(summary.netExpenseMinor)} spent of ${money(allowance)}")
+                    Text(if (remaining >= 0L) "${money(remaining)} remaining" else "${money(-remaining)} over budget",
+                        color = if (remaining < 0L) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold)
                 }
             }
             item {
@@ -254,6 +272,13 @@ fun BudgetScreen(modifier: Modifier = Modifier) {
         val updated = accounts.toList() + account
         runCatching { BudgetStorage.saveAccounts(context, updated) }.onSuccess { accounts.clear(); accounts.addAll(updated); showAccountDialog = false }
             .onFailure { saveError = "Account save failed: ${it.message}" }
+    }
+    if (showMonthlyLimitDialog) MonthlyLimitDialog(month, monthlyLimits.firstOrNull { it.period == month },
+        onDismiss = { showMonthlyLimitDialog = false }) { limit ->
+        val updated = monthlyLimits.filterNot { it.period == month } + limit
+        runCatching { BudgetStorage.saveMonthlyBudgets(context, updated) }.onSuccess {
+            monthlyLimits.clear(); monthlyLimits.addAll(updated); showMonthlyLimitDialog = false
+        }.onFailure { saveError = "Monthly limit save failed: ${it.message}" }
     }
     if (showLimitDialog) LimitDialog(categories.toList(), month, onDismiss = { showLimitDialog = false }) { category, amount, rollover ->
         val id = "${category}-${month}"
@@ -401,6 +426,28 @@ private fun AccountDialog(accounts: List<BudgetAccount>, onDismiss: () -> Unit, 
     }, confirmButton = { Button(enabled = name.isNotBlank() && amount != null, onClick = {
         onSave(BudgetAccount(UUID.randomUUID().toString(), name.trim(), openingBalanceMinor = amount!!))
     }) { Text("Add") } }, dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
+}
+
+@Composable
+private fun MonthlyLimitDialog(
+    month: YearMonth, initial: MonthlyBudgetLimit?, onDismiss: () -> Unit, onSave: (MonthlyBudgetLimit) -> Unit
+) {
+    var amountText by remember { mutableStateOf(initial?.let { BigDecimal.valueOf(it.limitMinor).movePointLeft(2).toPlainString() } ?: "") }
+    var rollover by remember { mutableStateOf(initial?.rolloverEnabled ?: false) }
+    val amount = runCatching { BigDecimal(amountText).movePointRight(2).setScale(0, RoundingMode.UNNECESSARY).longValueExact() }.getOrNull()
+    AlertDialog(onDismissRequest = onDismiss, title = { Text("Monthly spending limit") }, text = {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(month.toString())
+            OutlinedTextField(amountText, { amountText = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                label = { Text("Limit in PKR") })
+            FilterChip(rollover, { rollover = it }, label = { Text("Enable opening rollover") })
+        }
+    }, confirmButton = {
+        Button(enabled = amount != null && amount >= 0L, onClick = {
+            onSave(MonthlyBudgetLimit(initial?.id ?: month.toString(), month, amount!!, rollover,
+                initial?.openingRolloverMinor ?: 0L))
+        }) { Text("Save limit") }
+    }, dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
 }
 
 @Composable
