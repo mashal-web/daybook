@@ -3,10 +3,7 @@ package com.mashal.daybook.budget
 import java.math.BigDecimal
 import java.time.format.DateTimeFormatter
 
-/**
- * Deterministic, spreadsheet-friendly CSV export of budget transactions.
- * Values are rendered as decimal major currency units; raw minor units are never rounded.
- */
+/** Deterministic CSV export; amounts retain their exact two-decimal currency representation. */
 object BudgetCsv {
     private val columns = listOf(
         "Date", "Type", "Amount", "Currency", "Category", "Account",
@@ -35,13 +32,13 @@ object BudgetCsv {
                     tx.note
                 )
             }
-        return (listOf(columns) + rows).joinToString("\\r\\n") { row ->
+        return (listOf(columns) + rows).joinToString("\r\n") { row ->
             row.joinToString(",") { escape(it) }
-        } + "\\r\\n"
+        } + "\r\n"
     }
 
     private fun escape(value: String): String {
-        val needsQuotes = value.any { it == ',' || it == '"' || it == '\\r' || it == '\\n' }
+        val needsQuotes = value.any { it == ',' || it == '"' || it == '\r' || it == '\n' }
         return if (needsQuotes) "\"" + value.replace("\"", "\"\"") + "\"" else value
     }
 }
