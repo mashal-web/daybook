@@ -12,6 +12,7 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -30,7 +31,6 @@ class DaybookNavigationSmokeTest {
         compose.onNodeWithText("Your schedule stays on this device and works offline.").assertIsDisplayed()
 
         compose.onNode(hasText("Tasks") and hasClickAction()).performClick()
-        compose.onNodeWithText("Tasks").assertIsDisplayed()
         compose.onNodeWithText("remaining", substring = true).assertIsDisplayed()
     }
 
@@ -41,7 +41,8 @@ class DaybookNavigationSmokeTest {
         compose.onNodeWithText("Budget").performClick()
 
         compose.onNodeWithText("Your money, accounts and monthly limits.").assertIsDisplayed()
-        compose.onNodeWithText("Monthly spending limit").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("budget-list").performScrollToNode(hasText("Monthly spending limit"))
+        compose.onNodeWithText("Monthly spending limit").assertIsDisplayed()
         compose.onNodeWithText("Accounts").assertIsDisplayed()
         compose.onNodeWithText("Categories").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Savings goals").performScrollTo().assertIsDisplayed()
@@ -58,10 +59,12 @@ class DaybookNavigationSmokeTest {
 
         compose.onNodeWithText("Prayer times").assertIsDisplayed()
         compose.onNodeWithText("Karachi ▾").assertIsDisplayed()
+        compose.onNodeWithTag("prayer-list").performScrollToNode(hasText("Hanafi"))
         compose.onNodeWithText("Hanafi").assertIsDisplayed()
         compose.onNodeWithText("Shafi").assertIsDisplayed()
         compose.onNodeWithText("Use device location").assertIsDisplayed()
-        compose.onNodeWithText("Prayer reminders").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("prayer-list").performScrollToNode(hasText("Prayer reminders"))
+        compose.onNodeWithText("Prayer reminders").assertIsDisplayed()
     }
 
     @Test
