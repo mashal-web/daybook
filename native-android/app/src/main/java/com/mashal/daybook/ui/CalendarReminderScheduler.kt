@@ -16,11 +16,22 @@ import java.time.ZoneId
 private const val CALENDAR_CHANNEL_ID = "calendar_events"
 
 internal object CalendarReminderScheduler {
+    private const val PREFS = "daybook_calendar_reminders_v1"
+    private const val KEY_SCHEDULED_IDS = "scheduled_event_ids"
+
+    private fun scheduledIds(context: Context): MutableSet<String> =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getStringSet(KEY_SCHEDULED_IDS, emptySet()).orEmpty().toMutableSet()
+
+    private fun saveScheduledIds(context: Context, ids: Set<String>) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putStringSet(KEY_SCHEDULED_IDS, ids).apply()
+    }
 
     fun schedule(context: Context, event: PlannerEvent) {
         cancel(context, event.id)
-        val trigger = CalendarEventRules.reminderEpochMillis(event, ZoneId.systemDefault()) ?: return
-        if (trigger <= System.currentTimeMillis()) return
+        val trigger = CalendarEventRules.reminderEpochMillis(event, ZoneId.systemDefault())
+        if (trigger == null || trigger <= System.currentTimeMillis()) return
 
         val intent = Intent(context, CalendarReminderReceiver::class.java)
             .setData(Uri.parse("daybook://calendar-reminder/" + Uri.encode(event.id)))
@@ -34,6 +45,7 @@ internal object CalendarReminderScheduler {
         )
         val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pending)
+        saveScheduledIds(context, scheduledIds(context).apply { add(event.id) })
     }
 
     fun cancel(context: Context, eventId: String) {
@@ -45,9 +57,12 @@ internal object CalendarReminderScheduler {
         ) ?: return
         (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pending)
         pending.cancel()
+        saveScheduledIds(context, scheduledIds(context).apply { remove(eventId) })
     }
 
     fun scheduleAll(context: Context, events: List<PlannerEvent>) {
+        // Remove alarms from events deleted by backup restore or other bulk replacement.
+        scheduledIds(context).toList().forEach { cancel(context, it) }
         events.forEach { schedule(context, it) }
     }
 }
