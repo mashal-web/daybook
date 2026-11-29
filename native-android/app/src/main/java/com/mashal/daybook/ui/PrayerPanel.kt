@@ -16,8 +16,8 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
+import androidx.compose.material3.TextButton\nimport androidx.compose.material3.Switch
+import android.Manifest\nimport android.content.pm.PackageManager\nimport android.os.Build\nimport androidx.activity.compose.rememberLauncherForActivityResult\nimport androidx.activity.result.contract.ActivityResultContracts\nimport androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -34,7 +34,7 @@ import com.mashal.daybook.prayer.CalculatedPrayerTime
 import com.mashal.daybook.prayer.PrayerCalculator
 import com.mashal.daybook.prayer.PrayerLocations
 import com.mashal.daybook.prayer.PrayerSettings
-import com.mashal.daybook.prayer.PrayerSettingsStore
+import com.mashal.daybook.prayer.PrayerSettingsStore\nimport com.mashal.daybook.prayer.PrayerReminderScheduler
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.ZoneId
@@ -48,7 +48,7 @@ fun AutomaticPrayerPanel() {
     var locationMenu by remember { mutableStateOf(false) }
     var methodMenu by remember { mutableStateOf(false) }
     var monthlyView by remember { mutableStateOf(false) }
-    var showAdjustments by remember { mutableStateOf(false) }
+    var showAdjustments by remember { mutableStateOf(false) }\n    var reminderMessage by remember { mutableStateOf("") }\n    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->\n        if (granted) update(settings.copy(remindersEnabled = true))\n        else reminderMessage = "Allow notifications in Android settings to receive prayer reminders."\n    }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
     fun update(next: PrayerSettings) {
