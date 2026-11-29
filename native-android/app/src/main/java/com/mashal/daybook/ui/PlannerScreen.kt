@@ -157,7 +157,7 @@ fun PlannerScreen() {
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
                     DayOfWeek.entries.forEach { day ->
-                        Text(day.getDisplayName(TextStyle.SHORT, Locale.getDefault()).take(2),
+                        Text(day.getDisplayName(TextStyle.SHORT, LocalLocale.current.platformLocale).take(2),
                             Modifier.weight(1f), textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -201,7 +201,7 @@ fun PlannerScreen() {
                     IconButton(onClick = { selectedDate = selectedDate.minusDays(1) }) {
                         Icon(Icons.Outlined.ChevronLeft, contentDescription = "Previous day")
                     }
-                    Text(selectedDate.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.getDefault())),
+                    Text(selectedDate.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", LocalLocale.current.platformLocale)),
                         style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     IconButton(onClick = { selectedDate = selectedDate.plusDays(1) }) {
                         Icon(Icons.Outlined.ChevronRight, contentDescription = "Next day")
