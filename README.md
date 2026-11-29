@@ -4,37 +4,46 @@ A native Android personal, academic and productivity workspace built with Kotlin
 
 ## Product principles
 
-- Android-first, offline-first and free.
-- Polished Material 3 interface with light and dark themes.
-- Unified workspace for planning, tasks, academic work, budgeting, prayer times and personal routines.
-- No preloaded personal information or demo records.
-- AI suggestions must be approved before changing user data.
-- Manual backup and restore; no automatic cloud synchronization.
+- Android-first and offline-first.
+- Material 3 interface with light and dark themes.
+- Local user-controlled data; no automatic cloud synchronization.
+- Manual backup and restore.
+- No preloaded personal records or demo data.
 
-## Approved product decisions
+## Implemented modules
 
-- **Budget:** full budget management.
-- **Prayer times:** automatic calculation, configurable location and calculation settings; Karachi is the initial default.
-- **Calendar:** internal Daybook calendar plus optional Google Calendar integration.
-- **Data synchronization:** user-initiated manual backup and restore.
+- **Home and profile:** editable display name, personalized greeting and persistent theme preference.
+- **Planner:** internal calendar events, month/week/day navigation, all-day and timed events, overlap warnings, optional reminders and manual export through Android's calendar app chooser.
+- **Tasks:** locally stored tasks with due-date validation.
+- **Budget:** PKR transactions, income, expenses, transfers, refunds, accounts, categories, monthly/category limits, recurring rules and savings goals.
+- **Prayer:** Adhan-based calculations, supported Pakistani cities, optional approximate device location, calculation method and Hanafi/Shafi settings, offsets and optional reminders.
+- **Personal systems:** habits, routines, focus timer and basic focus history.
+- **Backup:** versioned, user-initiated local export and restore.
 
-See [Product Requirements](docs/PRODUCT_REQUIREMENTS.md) and [Implementation Roadmap](docs/IMPLEMENTATION_ROADMAP.md).
+## Important limitations
+
+- Google Calendar support is currently a manual one-way export using Android's calendar insertion intent. Direct Google account OAuth, import and bidirectional/background sync are not implemented.
+- Prayer and calendar alarms use Android's inexact scheduling APIs and can be delayed by battery management. Compare prayer times with a trusted local timetable.
+- Focus history currently records completed sessions; durable recovery of an interrupted timer and the full requested analytics/streak calendar remain future work.
+- Budget and backup persistence currently use versioned SharedPreferences JSON. This is not a relational database and multi-store restore is not atomic.
+- Device-specific permission, reboot, alarm and restore behavior still requires physical-device testing.
+- This project is a debug-stage build, not a signed Play Store release.
+
+See [Product Requirements](docs/PRODUCT_REQUIREMENTS.md) and [Implementation Roadmap](docs/IMPLEMENTATION_ROADMAP.md) for scope and remaining verification.
 
 ## Android project
 
-The native application lives in [`native-android/`](native-android/). Open that directory in Android Studio.
+Open the native-android directory in Android Studio.
 
-## Build
+### Build locally
 
 ```bash
-gradle -p native-android :app:assembleDebug
+gradle -p native-android :app:testDebugUnitTest :app:assembleDebug
 ```
 
-The GitHub Actions workflow builds the Android app on configured branch pushes and pull requests.
+The debug APK is generated at:
 
-## Current implementation status
-
-The approved requirements describe the intended product, not completed functionality. The current baseline documented for this branch is the initial native foundation (theme, navigation and empty states). Feature completion must be verified against implementation and tests before being described as available.
+native-android/app/build/outputs/apk/debug/app-debug.apk
 
 ## Repository layout
 
@@ -46,7 +55,6 @@ native-android/
       AndroidManifest.xml
   build.gradle.kts
   settings.gradle.kts
-  gradle.properties
 docs/
   PRODUCT_REQUIREMENTS.md
   IMPLEMENTATION_ROADMAP.md
