@@ -35,11 +35,12 @@ import org.json.JSONObject
 import java.time.Instant
 
 private object DaybookBackup {
-    private val preferenceFiles = listOf("daybook_local_data", "daybook_personal_v1", "daybook_profile_v1", "daybook_budget_v1")
+    private val preferenceFiles = listOf("daybook_local_data", "daybook_personal_v1", "daybook_profile_v1", "daybook_budget_v1", "daybook_prayer_v1")
     private val versionOnePreferenceFiles = listOf("daybook_local_data", "daybook_personal_v1")
     private val versionTwoPreferenceFiles = listOf("daybook_local_data", "daybook_personal_v1", "daybook_profile_v1")
+    private val versionThreePreferenceFiles = listOf("daybook_local_data", "daybook_personal_v1", "daybook_profile_v1", "daybook_budget_v1")
     private const val FORMAT = "daybook-backup"
-    private const val VERSION = 3
+    private const val VERSION = 4
 
     fun export(context: Context): String {
         val root = JSONObject()
@@ -74,6 +75,7 @@ private object DaybookBackup {
         val storesToRestore = when (backupVersion) {
             1 -> versionOnePreferenceFiles
             2 -> versionTwoPreferenceFiles
+            3 -> versionThreePreferenceFiles
             else -> preferenceFiles
         }
 
