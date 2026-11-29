@@ -2,6 +2,9 @@ package com.mashal.daybook
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNode
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -21,16 +24,16 @@ class DaybookNavigationSmokeTest {
     fun homeAndPrimaryDestinationsRender() {
         compose.onNodeWithText("DAYBOOK  /  YOUR PERSONAL WORKSPACE").assertIsDisplayed()
 
-        compose.onNodeWithContentDescription("Planner").performClick()
+        compose.onNode(hasText("Planner") and hasClickAction()).performClick()
         compose.onNodeWithText("Your schedule stays on this device and works offline.").assertIsDisplayed()
 
-        compose.onNodeWithContentDescription("Tasks").performClick()
+        compose.onNode(hasText("Tasks") and hasClickAction()).performClick()
         compose.onNodeWithText("Your task list is clear").assertIsDisplayed()
     }
 
     @Test
     fun budgetWorkspaceShowsCoreManagementSections() {
-        compose.onNodeWithContentDescription("Work").performClick()
+        compose.onNode(hasText("Work") and hasClickAction()).performClick()
         compose.onNodeWithText("Budget").performClick()
 
         compose.onNodeWithText("Monthly spending limit").assertIsDisplayed()
