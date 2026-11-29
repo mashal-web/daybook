@@ -1,58 +1,44 @@
 package com.mashal.daybook.ui
 
 import android.content.Context
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.ChevronLeft
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.format.DateTimeParseException
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
 import java.util.UUID
 
 private data class PlannerEvent(
-    val id: String,
-    val title: String,
-    val date: String,
-    val startTime: String,
-    val endTime: String,
-    val details: String
+    val id: String, val title: String, val date: String,
+    val startTime: String, val endTime: String, val details: String
 )
+private enum class CalendarViewMode { MONTH, WEEK, DAY }
 
 private object PlannerStorage {
     private const val PREFS = "daybook_local_data"
@@ -61,125 +47,184 @@ private object PlannerStorage {
     fun load(context: Context): List<PlannerEvent> {
         val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getString(KEY_EVENTS, "[]") ?: "[]"
-        return runCatching {
-            val array = JSONArray(raw)
-            List(array.length()) { index ->
-                val item = array.getJSONObject(index)
-                PlannerEvent(
-                    id = item.getString("id"),
-                    title = item.getString("title"),
-                    date = item.getString("date"),
-                    startTime = item.optString("startTime"),
-                    endTime = item.optString("endTime"),
-                    details = item.optString("details")
-                )
-            }
-        }.getOrDefault(emptyList())
+        val array = JSONArray(raw)
+        return List(array.length()) { index ->
+            val item = array.getJSONObject(index)
+            PlannerEvent(item.getString("id"), item.getString("title"), item.getString("date"),
+                item.optString("startTime"), item.optString("endTime"), item.optString("details"))
+        }
     }
 
     fun save(context: Context, events: List<PlannerEvent>) {
         val array = JSONArray()
         events.forEach { event ->
             array.put(JSONObject().apply {
-                put("id", event.id)
-                put("title", event.title)
-                put("date", event.date)
-                put("startTime", event.startTime)
-                put("endTime", event.endTime)
-                put("details", event.details)
+                put("id", event.id); put("title", event.title); put("date", event.date)
+                put("startTime", event.startTime); put("endTime", event.endTime); put("details", event.details)
             })
         }
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putString(KEY_EVENTS, array.toString()).apply()
+        check(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString(KEY_EVENTS, array.toString()).commit()) { "Could not save calendar events." }
     }
 }
 
 @Composable
 fun PlannerScreen() {
     val context = LocalContext.current
-    val events = remember {
-        mutableStateListOf<PlannerEvent>().apply { addAll(PlannerStorage.load(context)) }
-    }
+    val initialLoad = remember { runCatching { PlannerStorage.load(context) } }
+    val events = remember { mutableStateListOf<PlannerEvent>().apply { initialLoad.getOrNull()?.let(::addAll) } }
+    var storageError by remember { mutableStateOf(initialLoad.exceptionOrNull()?.message) }
+    var selectedDate by remember { mutableStateOf(LocalDate.now()) }
+    var visibleMonth by remember { mutableStateOf(YearMonth.from(selectedDate)) }
+    var viewMode by remember { mutableStateOf(CalendarViewMode.MONTH) }
     var editingEvent by remember { mutableStateOf<PlannerEvent?>(null) }
     var showEditor by remember { mutableStateOf(false) }
 
-    fun persist() = PlannerStorage.save(context, events.toList())
+    fun persist(): Boolean {
+        if (storageError != null) return false
+        return runCatching { PlannerStorage.save(context, events.toList()) }
+            .onFailure { storageError = it.message ?: "Calendar data could not be saved." }.isSuccess
+    }
 
     val orderedEvents = events.sortedWith(compareBy<PlannerEvent> { it.date }.thenBy { it.startTime })
+    val eventDates = remember(events.toList()) {
+        events.mapNotNull { runCatching { LocalDate.parse(it.date) }.getOrNull() }.toSet()
+    }
+    val calendarDates = when (viewMode) {
+        CalendarViewMode.MONTH -> CalendarDateUtils.monthGridDates(visibleMonth)
+        CalendarViewMode.WEEK -> CalendarDateUtils.weekDates(selectedDate)
+        CalendarViewMode.DAY -> emptyList()
+    }
+    val selectedEvents = orderedEvents.filter { it.date == selectedDate.toString() }
+    val monthTitle = visibleMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()))
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = { editingEvent = null; showEditor = true },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            ) {
+            FloatingActionButton(onClick = { editingEvent = null; showEditor = true }) {
                 Icon(Icons.Outlined.Add, contentDescription = "Add event")
             }
         }
     ) { padding ->
-        Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 20.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Planner", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Text(
-                    "Your schedule, arranged around your life",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("Calendar", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text("Your schedule stays on this device and works offline.",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (orderedEvents.isEmpty()) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Icon(Icons.Outlined.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Text("Nothing on your calendar", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        "Add a class, appointment, study session or personal event.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+            if (storageError != null) {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                        Text("Calendar data is protected from overwrite.", fontWeight = FontWeight.SemiBold)
+                        Text(storageError.orEmpty(), style = MaterialTheme.typography.bodySmall)
+                        Text("Adding, editing and deleting are disabled. Restore a valid backup to recover.",
+                            style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                CalendarViewMode.entries.forEach { mode ->
+                    FilterChip(selected = viewMode == mode, onClick = { viewMode = mode },
+                        label = { Text(mode.name.lowercase().replaceFirstChar { it.uppercase() }) })
+                }
+            }
+            if (viewMode != CalendarViewMode.DAY) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween) {
+                    IconButton(onClick = {
+                        if (viewMode == CalendarViewMode.MONTH) {
+                            visibleMonth = visibleMonth.minusMonths(1); selectedDate = visibleMonth.atDay(1)
+                        } else selectedDate = selectedDate.minusWeeks(1)
+                    }) { Icon(Icons.Outlined.ChevronLeft, contentDescription = "Previous period") }
+                    Text(if (viewMode == CalendarViewMode.MONTH) monthTitle else {
+                        val start = CalendarDateUtils.weekDates(selectedDate).first()
+                        start.format(DateTimeFormatter.ofPattern("d MMM")) + " – " +
+                            start.plusDays(6).format(DateTimeFormatter.ofPattern("d MMM yyyy"))
+                    }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    IconButton(onClick = {
+                        if (viewMode == CalendarViewMode.MONTH) {
+                            visibleMonth = visibleMonth.plusMonths(1); selectedDate = visibleMonth.atDay(1)
+                        } else selectedDate = selectedDate.plusWeeks(1)
+                    }) { Icon(Icons.Outlined.ChevronRight, contentDescription = "Next period") }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
+                    DayOfWeek.entries.forEach { day ->
+                        Text(day.getDisplayName(TextStyle.SHORT, Locale.getDefault()).take(2),
+                            Modifier.weight(1f), textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                LazyVerticalGrid(columns = GridCells.Fixed(7),
+                    modifier = Modifier.fillMaxWidth().height(if (viewMode == CalendarViewMode.MONTH) 246.dp else 44.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    userScrollEnabled = false) {
+                    items(calendarDates, key = { it.toString() }) { date ->
+                        val selected = date == selectedDate
+                        val inMonth = YearMonth.from(date) == visibleMonth
+                        Column(Modifier.fillMaxWidth().height(39.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center) {
+                            Surface(onClick = {
+                                selectedDate = date
+                                if (viewMode == CalendarViewMode.WEEK) visibleMonth = YearMonth.from(date)
+                            }, shape = CircleShape, modifier = Modifier.size(34.dp),
+                                color = when {
+                                    selected -> MaterialTheme.colorScheme.primary
+                                    date == LocalDate.now() -> MaterialTheme.colorScheme.secondaryContainer
+                                    else -> MaterialTheme.colorScheme.surface
+                                }) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(date.dayOfMonth.toString(), style = MaterialTheme.typography.labelMedium,
+                                        color = when {
+                                            selected -> MaterialTheme.colorScheme.onPrimary
+                                            viewMode == CalendarViewMode.MONTH && !inMonth -> MaterialTheme.colorScheme.outline
+                                            else -> MaterialTheme.colorScheme.onSurface
+                                        })
+                                }
+                            }
+                            if (date in eventDates) Box(Modifier.padding(top = 1.dp).size(4.dp)
+                                .background(MaterialTheme.colorScheme.tertiary, CircleShape))
+                            else Spacer(Modifier.height(5.dp))
+                        }
+                    }
                 }
             } else {
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    items(orderedEvents, key = { it.id }) { event ->
-                        Card(
-                            shape = RoundedCornerShape(20.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(selectedDate.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.getDefault())),
+                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Agenda", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                TextButton(onClick = { selectedDate = LocalDate.now(); visibleMonth = YearMonth.now() }) { Text("Today") }
+            }
+            if (selectedEvents.isEmpty()) {
+                Column(Modifier.fillMaxWidth().weight(1f), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center) {
+                    Text("No events on this day", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text("Add a class, appointment, study session or personal event.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                }
+            } else {
+                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(selectedEvents, key = { it.id }) { event ->
+                        Card(shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                            Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text(event.title, fontWeight = FontWeight.SemiBold)
-                                    Text(
-                                        buildString {
-                                            append(event.date)
-                                            if (event.startTime.isNotBlank()) append(" · ${event.startTime}")
-                                            if (event.endTime.isNotBlank()) append("–${event.endTime}")
-                                        },
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                    if (event.details.isNotBlank()) {
-                                        Text(event.details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    }
+                                    val time = if (event.startTime.isBlank()) "All day" else if (event.endTime.isBlank())
+                                        event.startTime else event.startTime + "–" + event.endTime
+                                    Text(time, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                    if (event.details.isNotBlank()) Text(event.details, style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                IconButton(onClick = { editingEvent = event; showEditor = true }) {
+                                IconButton(enabled = storageError == null, onClick = { editingEvent = event; showEditor = true }) {
                                     Icon(Icons.Outlined.Edit, contentDescription = "Edit event")
                                 }
-                                IconButton(onClick = { events.removeAll { it.id == event.id }; persist() }) {
-                                    Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete event", tint = MaterialTheme.colorScheme.error)
-                                }
+                                IconButton(enabled = storageError == null, onClick = {
+                                    val old = events.toList(); events.removeAll { it.id == event.id }
+                                    if (!persist()) { events.clear(); events.addAll(old) }
+                                }) { Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete event",
+                                    tint = MaterialTheme.colorScheme.error) }
                             }
                         }
                     }
@@ -189,30 +234,27 @@ fun PlannerScreen() {
     }
 
     if (showEditor) {
-        PlannerEventDialog(
-            event = editingEvent,
-            onDismiss = { showEditor = false },
+        PlannerEventDialog(event = editingEvent, onDismiss = { showEditor = false },
             onSave = { title, date, start, end, details ->
-                val current = editingEvent
-                if (current == null) {
-                    events.add(PlannerEvent(UUID.randomUUID().toString(), title, date, start, end, details))
-                } else {
-                    val index = events.indexOfFirst { it.id == current.id }
-                    if (index >= 0) events[index] = current.copy(title = title, date = date, startTime = start, endTime = end, details = details)
+                if (storageError == null) {
+                    val old = events.toList()
+                    val current = editingEvent
+                    if (current == null) events.add(PlannerEvent(UUID.randomUUID().toString(), title, date, start, end, details))
+                    else {
+                        val index = events.indexOfFirst { it.id == current.id }
+                        if (index >= 0) events[index] = current.copy(title = title, date = date, startTime = start, endTime = end, details = details)
+                    }
+                    if (persist()) {
+                        selectedDate = LocalDate.parse(date); visibleMonth = YearMonth.from(selectedDate); showEditor = false
+                    } else { events.clear(); events.addAll(old) }
                 }
-                persist()
-                showEditor = false
-            }
-        )
+            })
     }
 }
 
 @Composable
-private fun PlannerEventDialog(
-    event: PlannerEvent?,
-    onDismiss: () -> Unit,
-    onSave: (String, String, String, String, String) -> Unit
-) {
+private fun PlannerEventDialog(event: PlannerEvent?, onDismiss: () -> Unit,
+    onSave: (String, String, String, String, String) -> Unit) {
     var title by remember(event?.id) { mutableStateOf(event?.title.orEmpty()) }
     var date by remember(event?.id) { mutableStateOf(event?.date ?: LocalDate.now().toString()) }
     var start by remember(event?.id) { mutableStateOf(event?.startTime.orEmpty()) }
@@ -220,28 +262,22 @@ private fun PlannerEventDialog(
     var details by remember(event?.id) { mutableStateOf(event?.details.orEmpty()) }
     val validDate = date.isNotBlank() && DaybookValidation.isValidOptionalDate(date)
     val validTimeRange = DaybookValidation.isValidTimeRange(start, end)
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (event == null) "Add to planner" else "Edit event") },
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(if (event == null) "Add event" else "Edit event") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(title, { title = it }, label = { Text("Event title") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(date, { date = it }, label = { Text("Date (YYYY-MM-DD)") }, singleLine = true, modifier = Modifier.fillMaxWidth(), isError = date.isNotBlank() && !validDate)
+                OutlinedTextField(date, { date = it }, label = { Text("Date (YYYY-MM-DD)") }, singleLine = true,
+                    modifier = Modifier.fillMaxWidth(), isError = date.isNotBlank() && !validDate)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(start, { start = it }, label = { Text("Start (HH:MM)") }, singleLine = true, modifier = Modifier.weight(1f))
                     OutlinedTextField(end, { end = it }, label = { Text("End (HH:MM)") }, singleLine = true, modifier = Modifier.weight(1f))
                 }
-                if (!validTimeRange) Text("Enter both times as HH:MM, with the end after the start.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                if (!validTimeRange) Text("Enter both times as HH:MM, with the end after the start.",
+                    color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 OutlinedTextField(details, { details = it }, label = { Text("Notes (optional)") }, minLines = 2, modifier = Modifier.fillMaxWidth())
             }
         },
-        confirmButton = {
-            Button(
-                onClick = { onSave(title.trim(), date.trim(), start.trim(), end.trim(), details.trim()) },
-                enabled = title.isNotBlank() && validDate && validTimeRange
-            ) { Text("Save") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
-    )
+        confirmButton = { Button(onClick = { onSave(title.trim(), date.trim(), start.trim(), end.trim(), details.trim()) },
+            enabled = title.isNotBlank() && validDate && validTimeRange) { Text("Save") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
 }
