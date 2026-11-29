@@ -101,7 +101,7 @@ fun PlannerScreen() {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
-            FloatingActionButton(onClick = { editingEvent = null; showEditor = true }) {
+            if (storageError == null) FloatingActionButton(onClick = { editingEvent = null; showEditor = true }) {
                 Icon(Icons.Outlined.Add, contentDescription = "Add event")
             }
         }
@@ -189,8 +189,17 @@ fun PlannerScreen() {
                     }
                 }
             } else {
-                Text(selectedDate.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.getDefault())),
-                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween) {
+                    IconButton(onClick = { selectedDate = selectedDate.minusDays(1) }) {
+                        Icon(Icons.Outlined.ChevronLeft, contentDescription = "Previous day")
+                    }
+                    Text(selectedDate.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.getDefault())),
+                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    IconButton(onClick = { selectedDate = selectedDate.plusDays(1) }) {
+                        Icon(Icons.Outlined.ChevronRight, contentDescription = "Next day")
+                    }
+                }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("Agenda", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
