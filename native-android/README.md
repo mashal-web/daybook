@@ -82,8 +82,9 @@ A debug APK is for testing, not a signed production release.
 - [ ] Verify responsive layout, dark mode, TalkBack labels and larger text.
 - [x] Add automated date/time validation unit tests and Compose navigation/persistence UI tests (CI execution must pass).
 - [ ] Configure secure AI provider integration and approval queue, if enabled.
-- [ ] Configure release signing and produce a release APK/AAB.
+- [ ] Add the four release-signing Actions secrets and manually run the Signed Android release workflow from main.
+- [ ] Install and verify the signed minified release APK/AAB on physical devices.
 
-## Dependency policy
+## Release process\n\nSee docs/RELEASE_CHECKLIST.md for accessibility, performance, permission, dependency and device sign-off. The manual signed release workflow uses a private keystore supplied through GitHub Actions secrets; no signing key is stored in this repository.\n\n## Dependency policy
 
 Keep dependencies minimal. Add libraries only when production code uses them. Avoid duplicate UI frameworks, unused navigation/state packages and legacy web/Capacitor dependencies.
