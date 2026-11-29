@@ -55,8 +55,12 @@ internal object PlannerStorage {
         val array = JSONArray(raw)
         return List(array.length()) { index ->
             val item = array.getJSONObject(index)
-            PlannerEvent(item.getString("id"), item.getString("title"), item.getString("date"),
-                item.optString("startTime"), item.optString("endTime"), item.optString("details"), item.optInt("reminderMinutes", -1).takeIf { it >= 0 })
+            PlannerEvent(
+                item.getString("id"), item.getString("title"), item.getString("date"),
+                item.optString("startTime"), item.optString("endTime"), item.optString("details"),
+                item.optInt("reminderMinutes", -1).takeIf { it >= 0 },
+                item.optString("externalUid").takeIf { it.isNotBlank() && it != "null" }
+            )
         }
     }
 
@@ -65,7 +69,9 @@ internal object PlannerStorage {
         events.forEach { event ->
             array.put(JSONObject().apply {
                 put("id", event.id); put("title", event.title); put("date", event.date)
-                put("startTime", event.startTime); put("endTime", event.endTime); put("details", event.details); put("reminderMinutes", event.reminderMinutes ?: -1)
+                put("startTime", event.startTime); put("endTime", event.endTime)
+                put("details", event.details); put("reminderMinutes", event.reminderMinutes ?: -1)
+                put("externalUid", event.externalUid ?: JSONObject.NULL)
             })
         }
         check(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
@@ -119,6 +125,39 @@ fun PlannerScreen() {
                 Text("Calendar", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                 Text("Your schedule stays on this device and works offline.",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            CalendarExchangeControls(
+                events = orderedEvents,
+                enabled = storageError == null
+            ) { imported ->
+                if (storageError != null) return@CalendarExchangeControls false
+                val old = events.toList()
+                val merged = old.toMutableList()
+                imported.forEach { incoming ->
+                    val matchIndex = incoming.externalUid?.let { uid ->
+                        merged.indexOfFirst { it.externalUid == uid }
+                    } ?: -1
+                    if (matchIndex >= 0) {
+                        val existing = merged[matchIndex]
+                        merged[matchIndex] = existing.copy(
+                            title = incoming.title, date = incoming.date,
+                            startTime = incoming.startTime, endTime = incoming.endTime,
+                            details = incoming.details
+                        )
+                    } else if (merged.none { it.id == incoming.id }) {
+                        merged += incoming
+                    }
+                }
+                events.clear()
+                events.addAll(merged)
+                if (persist()) {
+                    CalendarReminderScheduler.scheduleAll(context, events.toList())
+                    true
+                } else {
+                    events.clear()
+                    events.addAll(old)
+                    false
+                }
             }
             if (storageError != null) {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
