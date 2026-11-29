@@ -67,6 +67,7 @@ internal fun CalendarExchangeControls(
     }
 
     pendingImport?.let { result ->
+        val conflictCount = result.events.sumOf { incoming -> CalendarEventRules.conflicts(incoming, events).size }
         AlertDialog(
             onDismissRequest = { pendingImport = null },
             title = { Text("Import calendar events?") },
@@ -74,7 +75,8 @@ internal fun CalendarExchangeControls(
                 Text(buildString {
                     append("${result.events.size} supported event(s) are ready to merge.")
                     if (result.skippedUnsupported > 0) append(" ${result.skippedUnsupported} recurring, multi-day or invalid event(s) will be skipped rather than flattened.")
-                    append(" Matching imported event IDs will be updated; unrelated Daybook events will remain unchanged.")
+                    if (conflictCount > 0) append(" ${conflictCount} overlap(s) with existing events were detected; review the affected dates after import.")
+                    append(" Matching external event UIDs will be updated; unrelated Daybook events will remain unchanged.")
                 })
             },
             confirmButton = {
