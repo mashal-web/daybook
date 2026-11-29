@@ -137,6 +137,23 @@ fun AutomaticPrayerPanel() {
                         }
                     }
                 }
+                TextButton(onClick = {
+                    if (context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                        DevicePrayerLocation.request(context) { location, error ->
+                            if (location != null) update(settings.copy(
+                                locationId = "device",
+                                customLatitude = location.latitude,
+                                customLongitude = location.longitude,
+                                customTimeZone = location.timeZone
+                            ))
+                            locationMessage = error ?: "Using approximate device location."
+                        }
+                    } else locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                }) { Text("Use device location") }
+                if (locationMessage.isNotBlank()) {
+                    Text(locationMessage, style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
         item {
