@@ -81,6 +81,20 @@
 
 **Remaining phase-7 release gate:** resolve any CI failures; add and protect the signing secrets; run the signed release workflow; inspect the minified APK/AAB; verify clean install and signed upgrade on a physical device; complete TalkBack, large-font, permission-denial, notification, low-memory performance and backup/restore checks. No production signing key is committed and no physical-device sign-off is claimed.
 
+## Phase 8 — Security hardening (implementation added; automated and device verification required)
+
+- New manual backups are encrypted with AES-256-GCM authenticated encryption; each export uses a fresh random salt and nonce.
+- Passphrases are derived with PBKDF2-HMAC-SHA256 (310,000 iterations); the UI requires at least 12 characters and does not store or transmit the passphrase.
+- Wrong passwords and modified ciphertext are rejected before backup restore validation or writes.
+- Existing plaintext backup versions 1–4 remain importable; the UI identifies them as unencrypted and warns before replacement.
+- CSV export remains spreadsheet-compatible and unencrypted, but now requires an explicit warning confirmation.
+- Import size is bounded to reduce oversized-file resource exhaustion.
+- Added JVM crypto tests for round-trip, fresh randomness, wrong passwords, tampering, weak passwords and unsupported envelope versions; added Android tests for encrypted restore and legacy backup compatibility.
+- Added a Kotlin/Java CodeQL workflow; Dependabot and Android Lint remain active.
+- Documented the data-storage model, permissions, backup threat model and reporting process in docs/SECURITY.md.
+- Existing Android protections remain: no INTERNET permission, automatic Android backup disabled, cleartext traffic disabled, internal receivers not exported, and signing keys excluded from source control.
+
+**Remaining phase-8 verification:** pass exact-head JVM, lint, APK, emulator and CodeQL workflows; exercise encrypted export/import on a physical device; verify wrong-password and tampered-file rejection without data loss; confirm old v1–v4 backup compatibility; review CodeQL/dependency findings; and inspect the signed release after Phase 7's signing secrets are configured. Local SharedPreferences values are still protected by Android's app sandbox rather than independently encrypted by Daybook.
 ## Cross-phase rules
 
 - Use pull requests for changes to `main` and require successful automated checks.
