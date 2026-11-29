@@ -153,6 +153,12 @@ fun BudgetScreen(modifier: Modifier = Modifier) {
                     Text(if (remaining >= 0L) "${money(remaining)} remaining" else "${money(-remaining)} over budget",
                         color = if (remaining < 0L) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold)
+                    TextButton(onClick = {
+                        val updated = monthlyLimits.filterNot { it.period == month }
+                        runCatching { BudgetStorage.saveMonthlyBudgets(context, updated) }.onSuccess {
+                            monthlyLimits.clear(); monthlyLimits.addAll(updated)
+                        }.onFailure { saveError = "Monthly limit removal failed: ${it.message}" }
+                    }) { Text("Remove monthly limit") }
                 }
             }
             item {
@@ -209,6 +215,12 @@ fun BudgetScreen(modifier: Modifier = Modifier) {
                         }
                         Text("${money(result.spentMinor)} spent of ${money(limit.limitMinor + result.rolloverMinor)}",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        TextButton(onClick = {
+                            val updated = limits.filterNot { it.id == limit.id }
+                            runCatching { BudgetStorage.saveCategoryBudgets(context, updated) }.onSuccess {
+                                limits.clear(); limits.addAll(updated)
+                            }.onFailure { saveError = "Category limit removal failed: ${it.message}" }
+                        }) { Text("Remove limit") }
                     }
                 }
             }
