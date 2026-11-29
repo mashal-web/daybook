@@ -30,13 +30,13 @@
 
 **Remaining phase-3 verification:** pass Android build and emulator tests; verify permission denial, location provider unavailable/timeout, timezone/date changes and notification delivery on physical Android devices; compare calculated times against trusted local timetables. Inexact alarms may be delayed by Android power management; exact delivery is not promised.
 
-## Phase 4 — Internal calendar and calendar-app integration (feature implementation in progress)
+## Phase 4 — Internal calendar and calendar-app integration (feature implementation complete; verification required)
 
 - Offline month, week and day views; Monday-first month grid, selected-day agenda and event markers.
 - Existing event records remain backward compatible; reminder metadata is optional when loading older records.
 - All-day and timed event support, with overlap warnings before saving.
 - Per-event reminders (10 minutes, 30 minutes, 1 hour or 1 day before); notification permission is requested when a reminder is enabled.
-- Calendar reminders are rescheduled on app launch, device reboot, date changes and timezone changes. Alarms use Android's inexact scheduling API and may be delayed by Doze/battery policies.
+- Calendar reminders are rescheduled on app launch, device reboot, date changes and timezone changes. The scheduler tracks event IDs and removes stale alarms after bulk restore/replacement. Alarms use Android's inexact scheduling API and may be delayed by Doze/battery policies.
 - Manual one-way export opens the Android calendar insertion flow. The user chooses an installed calendar app and account; Google Calendar can be used if installed and configured. Daybook does not request broad calendar read/write permissions.
 - Calendar events and reminder settings remain part of the existing Daybook backup store.
 
