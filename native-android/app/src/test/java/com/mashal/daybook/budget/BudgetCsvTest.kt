@@ -56,6 +56,6 @@ class BudgetCsvTest {
 
         assertTrue(csv.contains("\"'  =HYPERLINK(\"\"https://example.invalid\"\",\"\"open\"\")\""))
         assertTrue(csv.contains("-5.00,PKR"))
-        assertTrue(csv.contains("'+SUM(1\,2)"))
+        assertTrue(csv.contains("\"'+SUM(1,2)\""))
     }
 }
