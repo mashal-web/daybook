@@ -34,6 +34,18 @@ class PrayerReminderPlanTest {
     }
 
     @Test
+    fun doesNotSchedulePrayerAtOrBeforeCurrentInstant() {
+        val settings = PrayerSettings()
+        val date = LocalDate.of(2026, 11, 29)
+        val dhuhr = PrayerCalculator.calculate(date, settings).first { it.name == "Dhuhr" }
+
+        val actual = PrayerReminderPlan.upcoming(settings, dhuhr.epochMillis)
+
+        assertTrue(actual.none { it.epochMillis <= dhuhr.epochMillis })
+        assertEquals("Asr", actual.first().name)
+    }
+
+    @Test
     fun determinesCurrentDateUsingSelectedLocationTimezone() {
         val settings = PrayerSettings(
             locationId = "device",
