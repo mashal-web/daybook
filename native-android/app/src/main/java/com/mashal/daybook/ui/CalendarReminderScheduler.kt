@@ -29,7 +29,7 @@ internal object CalendarReminderScheduler {
         if (trigger <= System.currentTimeMillis()) return
 
         val intent = Intent(context, CalendarReminderReceiver::class.java)
-            .setData(Uri.parse("daybook://calendar-reminder/\u0024{Uri.encode(event.id)}"))
+            .setData(Uri.parse("daybook://calendar-reminder/" + Uri.encode(event.id)))
             .putExtra("event_id", event.id)
             .putExtra("event_title", event.title)
             .putExtra("event_date", event.date)
@@ -44,7 +44,7 @@ internal object CalendarReminderScheduler {
 
     fun cancel(context: Context, eventId: String) {
         val intent = Intent(context, CalendarReminderReceiver::class.java)
-            .setData(Uri.parse("daybook://calendar-reminder/\u0024{Uri.encode(eventId)}"))
+            .setData(Uri.parse("daybook://calendar-reminder/" + Uri.encode(eventId)))
         val pending = PendingIntent.getBroadcast(
             context, eventId.hashCode(), intent,
             PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
