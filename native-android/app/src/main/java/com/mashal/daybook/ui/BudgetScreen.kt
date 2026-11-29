@@ -455,7 +455,7 @@ private fun MonthlyLimitDialog(
             Text(month.toString())
             OutlinedTextField(amountText, { amountText = it.filter { ch -> ch.isDigit() || ch == '.' } },
                 label = { Text("Limit in PKR") })
-            FilterChip(rollover, { rollover = it }, label = { Text("Enable opening rollover") })
+            FilterChip(rollover, { rollover = !rollover }, label = { Text("Enable opening rollover") })
         }
     }, confirmButton = {
         Button(enabled = amount != null && amount >= 0L, onClick = {
@@ -478,7 +478,7 @@ private fun LimitDialog(categories: List<BudgetCategory>, month: YearMonth, onDi
                 FilterChip(category == c.id, { category = c.id }, label = { Text(c.name) })
             }
             OutlinedTextField(amountText, { amountText = it.filter { c -> c.isDigit() || c == '.' } }, label = { Text("Monthly limit (PKR)") })
-            FilterChip(rollover, { rollover = it }, label = { Text("Enable rollover") })
+            FilterChip(rollover, { rollover = !rollover }, label = { Text("Enable rollover") })
             Text(month.toString(), style = MaterialTheme.typography.bodySmall)
         }
     }, confirmButton = { Button(enabled = amount != null && amount >= 0L && category.isNotBlank(),
