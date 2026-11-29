@@ -116,7 +116,10 @@ fun PersonalSystemsScreen() {
             when (tab) {
                 PersonalTab.Habits -> ItemTracker(
                     title = "Daily habits", subtitle = "Track the habits you choose to build.",
-                    items = habits, streaks = habits.associate { it.id to habitStreak(context, it.id, LocalDate.now()) }, onToggle = { changed ->
+                    items = habits,
+                    streaks = remember(dateKey, habits.map { it.id to it.done }) {
+                        habits.associate { it.id to habitStreak(context, it.id, LocalDate.now()) }
+                    }, onToggle = { changed ->
                         val i = habits.indexOfFirst { it.id == changed.id }
                         if (i >= 0) habits[i] = changed
                         PersonalStorage.saveItems(context, "habits_$dateKey", habits.toList())
