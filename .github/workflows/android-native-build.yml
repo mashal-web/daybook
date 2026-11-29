@@ -9,6 +9,12 @@ on:
     paths:
       - "native-android/**"
       - ".github/workflows/android-native-build.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "native-android/**"
+      - ".github/workflows/android-native-build.yml"
   workflow_dispatch:
 
 permissions:
