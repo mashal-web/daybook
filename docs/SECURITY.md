@@ -5,7 +5,7 @@
 - Daybook stores its current records in app-private Android SharedPreferences files. Android's application sandbox and device encryption protect app-private files at the operating-system level; Daybook does not currently encrypt each local preference value independently.
 - The native manifest declares notification, approximate-location and boot-completed permissions. It does not declare INTERNET, contacts, camera, microphone, SMS or background-location permissions.
 - Internal alarm and time-change receivers are not exported. The launcher activity is the only exported component.
-- Android automatic backup is disabled. User exports are explicit and user-selected.
+- Android automatic backup is disabled, and explicit extraction rules exclude the app-private root from both cloud backup and device-to-device transfer. User exports are explicit and user-selected.
 - Cleartext network traffic is explicitly disabled. The current native build does not connect to an AI provider or upload personal records.
 
 ## Encrypted backup format
