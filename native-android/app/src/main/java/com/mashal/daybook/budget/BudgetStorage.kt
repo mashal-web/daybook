@@ -36,9 +36,11 @@ object BudgetStorage {
             toAccountId = item.optString("toAccountId").takeIf(String::isNotBlank),
             relatedTransactionId = item.optString("relatedTransactionId").takeIf(String::isNotBlank), note = item.optString("note")
         ) }
+        require(BudgetCalculator.validateRefunds(result)) { "Budget contains a refund that is invalid or exceeds its original expense." }
         return result
     }
     fun saveTransactions(context: Context, values: List<BudgetTransaction>) {
+        require(BudgetCalculator.validateRefunds(values)) { "Refunds must reference an expense and cannot exceed its remaining amount." }
         val array = JSONArray()
         values.forEach { v -> array.put(JSONObject().apply {
             put("id",v.id); put("type",v.type.name); put("amountMinor",v.amountMinor); put("currencyCode",v.currencyCode)
