@@ -14,7 +14,6 @@ import com.mashal.daybook.ui.CalendarReminderScheduler
 import com.mashal.daybook.ui.PlannerStorage
 import com.mashal.daybook.R
 import java.time.LocalDate
-import java.time.ZoneId
 
 object PrayerReminderScheduler {
     private const val CHANNEL_ID = "prayer_times"
@@ -29,15 +28,7 @@ object PrayerReminderScheduler {
             return
         }
 
-        val zone = ZoneId.of(settings.location.timeZone)
-        val today = java.time.Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate()
-        val upcoming = (0..1).flatMap { offset ->
-            runCatching { PrayerCalculator.calculate(today.plusDays(offset.toLong()), settings) }
-                .getOrDefault(emptyList())
-        }.filterNot { it.isSunrise }
-            .filter { it.epochMillis > nowMillis }
-            .sortedBy { it.epochMillis }
-            .take(prayerIds.size)
+        val upcoming = PrayerReminderPlan.upcoming(settings, nowMillis).take(prayerIds.size)
 
         upcoming.forEachIndexed { index, prayer ->
             val intent = Intent(context, PrayerAlarmReceiver::class.java)

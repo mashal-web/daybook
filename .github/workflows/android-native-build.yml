@@ -5,6 +5,13 @@ on:
     branches:
       - rebuild/android-native
       - 'phase-2/**'
+      - 'phase-3/**'
+    paths:
+      - "native-android/**"
+      - ".github/workflows/android-native-build.yml"
+  pull_request:
+    branches:
+      - main
     paths:
       - "native-android/**"
       - ".github/workflows/android-native-build.yml"
