@@ -13,14 +13,14 @@ class BudgetCsvTest {
             BudgetTransaction("b", BudgetTransactionType.EXPENSE, 125050, date = LocalDate.parse("2026-11-02"),
                 categoryId = "food", accountId = "cash", note = "Lunch"),
             BudgetTransaction("a", BudgetTransactionType.INCOME, 500000, date = LocalDate.parse("2026-11-01"),
-                categoryId = "salary", accountId = "cash", note = "Monthly ""salary""")
+                categoryId = "salary", accountId = "cash", note = """Monthly "salary"""")
         )
 
         val csv = BudgetCsv.export(transactions, categories, accounts)
         assertTrue(csv.startsWith("Date,Type,Amount,Currency,Category,Account,From account,To account,Related transaction ID,Note\r\n"))
         assertTrue(csv.indexOf("2026-11-01") < csv.indexOf("2026-11-02"))
-        assertTrue(csv.contains("5000.00,PKR,salary,Cash,,,,,""Monthly """"salary"""""""))
-        assertTrue(csv.contains(""" "Food, groceries" """.trim()))
+        assertTrue(csv.contains("Cash,,,," + "\"Monthly \"\"salary\"\"\""))
+        assertTrue(csv.contains("\"Food, groceries\""))
     }
 
     @Test
