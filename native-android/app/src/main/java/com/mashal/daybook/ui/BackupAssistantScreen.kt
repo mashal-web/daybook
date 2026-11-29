@@ -34,7 +34,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
 
-private object DaybookBackup {
+internal object DaybookBackup {
     private val preferenceFiles = listOf("daybook_local_data", "daybook_personal_v1", "daybook_profile_v1", "daybook_budget_v1", "daybook_prayer_v1")
     private val versionOnePreferenceFiles = listOf("daybook_local_data", "daybook_personal_v1")
     private val versionTwoPreferenceFiles = listOf("daybook_local_data", "daybook_personal_v1", "daybook_profile_v1")
@@ -98,8 +98,14 @@ private object DaybookBackup {
             }
         }
 
-        decoded.forEach { (file, values) ->
-            val editor = context.getSharedPreferences(file, Context.MODE_PRIVATE).edit().clear()
+        // Keep a typed snapshot so a failed commit cannot leave a partially restored workspace.
+        val preferences = storesToRestore.associateWith { file ->
+            context.getSharedPreferences(file, Context.MODE_PRIVATE)
+        }
+        val before = preferences.mapValues { (_, store) -> store.all.toMap() }
+
+        fun writeStore(file: String, values: Map<String, Any?>) {
+            val editor = preferences.getValue(file).edit().clear()
             values.forEach { (key, value) ->
                 when (value) {
                     is String -> editor.putString(key, value)
@@ -107,10 +113,27 @@ private object DaybookBackup {
                     is Int -> editor.putInt(key, value)
                     is Long -> editor.putLong(key, value)
                     is Float -> editor.putFloat(key, value)
-                    is Set<*> -> editor.putStringSet(key, value.filterIsInstance<String>().toSet())
+                    is Set<*> -> {
+                        require(value.all { it is String }) { "Unsupported set value in $file." }
+                        editor.putStringSet(key, value.filterIsInstance<String>().toSet())
+                    }
+                    null -> editor.putString(key, null)
+                    else -> error("Unsupported preference value in $file.")
                 }
             }
             check(editor.commit()) { "Could not restore $file." }
+        }
+
+        try {
+            decoded.forEach { (file, values) -> writeStore(file, values) }
+        } catch (failure: Throwable) {
+            // SharedPreferences spans multiple files, so roll back every touched file on failure.
+            val rollbackFailures = mutableListOf<Throwable>()
+            before.forEach { (file, values) ->
+                runCatching { writeStore(file, values) }.onFailure(rollbackFailures::add)
+            }
+            rollbackFailures.forEach(failure::addSuppressed)
+            throw failure
         }
     }
 }
