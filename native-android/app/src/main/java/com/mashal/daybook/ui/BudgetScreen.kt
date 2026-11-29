@@ -144,8 +144,8 @@ fun BudgetScreen(modifier: Modifier = Modifier) {
                 if (monthlyLimit == null) {
                     Text("No monthly limit set.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
-                    val allowance = monthlyLimit.limitMinor + if (monthlyLimit.rolloverEnabled) monthlyLimit.openingRolloverMinor else 0L
-                    val remaining = allowance - summary.netExpenseMinor
+                    val remaining = BudgetCalculator.monthlyBudgetAvailable(transactions, monthlyLimit, monthlyLimits.toList())
+                    val allowance = summary.netExpenseMinor + remaining
                     Text("${money(summary.netExpenseMinor)} spent of ${money(allowance)}")
                     Text(if (remaining >= 0L) "${money(remaining)} remaining" else "${money(-remaining)} over budget",
                         color = if (remaining < 0L) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
@@ -169,7 +169,7 @@ fun BudgetScreen(modifier: Modifier = Modifier) {
                 val currentLimits = limits.filter { it.period == month }
                 if (currentLimits.isEmpty()) Text("No category limits set for this month.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 currentLimits.forEach { limit ->
-                    val result = BudgetCalculator.categorySummary(transactions, limit)
+                    val result = BudgetCalculator.categorySummary(transactions, limit, limits.toList())
                     val name = categories.firstOrNull { it.id == limit.categoryId }?.name ?: limit.categoryId
                     Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
