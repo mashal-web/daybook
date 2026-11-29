@@ -252,8 +252,13 @@ fun AcademicsScreen() {
                                     Text(score?.let { "Weighted recorded score: %.1f%%".format(it) } ?: "No marked assessments",
                                         color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
                                     items.forEach { item ->
-                                        Text("${item.title} · ${item.obtainedMarks}/${item.totalMarks} · ${item.weightPercent}% weight",
-                                            style = MaterialTheme.typography.bodySmall)
+                                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                            Text("${item.title} · ${item.obtainedMarks}/${item.totalMarks} · ${item.weightPercent}% weight",
+                                                Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                                            IconButton(onClick = { persist(data.copy(assessments = data.assessments.filterNot { it.id == item.id })) }) {
+                                                Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete assessment")
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -313,7 +318,9 @@ fun AcademicsScreen() {
     }
     if (showClassEditor) ClassEditorDialog(courses, onDismiss = { showClassEditor = false }) { courseId, day, start, end, room ->
         val slot = AcademicClass(newAcademicId(), courseId, day, start, end, room)
-        if (AcademicCalculator.hasTimetableConflict(slot, data.timetable)) storageError = "This class overlaps another saved class or has an invalid time range."
+        val semesterCourseIds = courses.map { it.id }.toSet()
+        val semesterSlots = data.timetable.filter { it.courseId in semesterCourseIds }
+        if (AcademicCalculator.hasTimetableConflict(slot, semesterSlots)) storageError = "This class overlaps another saved class in this semester or has an invalid time range."
         else if (persist(data.copy(timetable = data.timetable + slot))) showClassEditor = false
     }
     if (showAttendanceEditor) AttendanceEditorDialog(courses, onDismiss = { showAttendanceEditor = false }) { courseId, date, status ->
