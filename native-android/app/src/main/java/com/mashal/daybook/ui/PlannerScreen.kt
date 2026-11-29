@@ -126,28 +126,10 @@ fun PlannerScreen() {
                 Text("Your schedule stays on this device and works offline.",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            CalendarExchangeControls(
-                events = orderedEvents,
-                enabled = storageError == null
-            ) { imported ->
+            CalendarExchangeControls(events = orderedEvents, enabled = storageError == null) { imported ->
                 if (storageError != null) return@CalendarExchangeControls false
                 val old = events.toList()
-                val merged = old.toMutableList()
-                imported.forEach { incoming ->
-                    val matchIndex = incoming.externalUid?.let { uid ->
-                        merged.indexOfFirst { it.externalUid == uid }
-                    } ?: -1
-                    if (matchIndex >= 0) {
-                        val existing = merged[matchIndex]
-                        merged[matchIndex] = existing.copy(
-                            title = incoming.title, date = incoming.date,
-                            startTime = incoming.startTime, endTime = incoming.endTime,
-                            details = incoming.details
-                        )
-                    } else if (merged.none { it.id == incoming.id }) {
-                        merged += incoming
-                    }
-                }
+                val merged = CalendarIcsCodec.merge(old, imported).events
                 events.clear()
                 events.addAll(merged)
                 if (persist()) {
