@@ -1,7 +1,6 @@
 package com.mashal.daybook
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -76,7 +75,7 @@ class DaybookNavigationSmokeTest {
         compose.onNodeWithText("Course code").performScrollTo().performTextInput("AT-9321")
         compose.onNodeWithText("Grade point (0.00–4.00, optional)").performScrollTo().performTextInput("3.5")
         compose.onNodeWithText("Save").assertIsEnabled().performClick()
-        compose.onNodeWithText("Academic Test Course 9321").assertExists()
+        assertTrue(compose.onNodeWithText("Academic Test Course 9321").fetchSemanticsNodes().isNotEmpty())
 
         compose.onNodeWithTag("academic-tabs").performTouchInput { swipeLeft() }
         compose.onNodeWithText("GPA").performClick()
