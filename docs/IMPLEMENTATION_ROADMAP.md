@@ -4,51 +4,63 @@
 **Base:** `main`  
 **Rule:** Keep `main` unchanged until the user explicitly approves merging.
 
-## Phase 2 — Budget management (implementation in progress; CI verification required)
+## Phase 2 — Budget management (feature implementation complete; verification required)
 
 - Integer-paisa transaction, account, category, monthly category-limit, recurring-rule and savings-goal models.
 - Offline persistence for transactions, categories, accounts, category limits, recurring rules and savings goals in the version-3 budget preference store.
 - Monthly cash-flow and category-limit calculations; transfers are excluded from income/expense totals.
-- Account balance calculations include income, expense, refunds and transfers.
-- Recurring occurrence generation uses deterministic IDs and month-end-safe date calculation; generating the same period twice produces the same transaction IDs.
-- Refund validation links the original expense and rejects refunds larger than the original transaction.
+- Account balances account for opening balances, income, expenses, refunds and transfers, with currency matching.
+- Transaction create/edit/delete, search, income, expense, transfer and refund flows.
+- Refund references are validated against original expenses; aggregate refunds cannot exceed the original expense. Editing or deleting an expense with linked refunds is blocked until the refunds are removed.
+- Account creation and archiving; custom category creation and archiving.
+- Monthly and category spending limits with rollover and removal controls.
+- Recurring rules support create/edit/pause/resume/delete and deterministic occurrence IDs.
+- Savings goals support create, contributions/withdrawals and deletion.
 - Manual backup version 3 includes the budget preference store.
 
-**Remaining phase-2 UI/verification work:** wire account/category-limit/recurring/savings-goal management into the Compose screen; add full transaction edit/delete/filters; test backup round-trip and persistence; pass unit, assemble and emulator UI CI before marking complete.
+**Remaining phase-2 verification:** run unit tests, APK assembly and emulator UI tests; verify backup/restore round-trip and data persistence on a device. SharedPreferences JSON remains the MVP store; it is not a relational database or a multi-store atomic transaction.
 
-## Phase 3 — Prayer-time calculation and reminders (implementation in progress; CI verification required)
+## Phase 3 — Prayer-time calculation and reminders (feature implementation complete; device verification required)
+
 - Offline Adhan-based calculation with Karachi default, six supported Pakistani cities and optional approximate device location using coarse permission.
 - Calculation method, Hanafi/Shafi Asr, per-prayer minute adjustments and persistent settings.
 - Daily and 30-day timetable, next-prayer countdown and opt-in notifications.
 - Alarm rescheduling after boot, system date changes and timezone changes.
-- Added calculation tests for ordered times, madhab differences, method differences, custom coordinates and adjustments.
+- Location lookup has a bounded timeout, single-shot callback handling and manual-city fallback.
+- Calculation tests cover ordered times, madhab differences, method differences, custom coordinates and adjustments.
 
-**Remaining phase-3 verification:** pass Android build and emulator tests; verify permission denial, location provider unavailable, timezone/date changes and notification delivery; compare times against trusted local timetables. Do not mark complete until CI and device QA pass.
+**Remaining phase-3 verification:** pass Android build and emulator tests; verify permission denial, location provider unavailable/timeout, timezone/date changes and notification delivery on physical Android devices; compare calculated times against trusted local timetables. Inexact alarms may be delayed by Android power management; exact delivery is not promised.
 
-## Phase 4 — Internal calendar and Google Calendar (implementation in progress)
-- Replaced the chronological-only Planner list with offline month, week and day views.
-- Monday-first month grid, week navigation, day navigation, selected-day agenda and event markers.
-- Existing event records retain their current JSON schema; no event migration is required.
-- Calendar storage now reports malformed data and disables writes rather than silently treating corrupt records as an empty calendar.
-- Save operations use synchronous commit checks; failed mutations are rolled back in UI state.
-- Added unit tests for month-grid and week-date calculations.
+## Phase 4 — Internal calendar and calendar-app integration (feature implementation in progress)
 
-**Remaining phase-4 work:** calendar reminders with reboot/time-change rescheduling; calendar event conflict and all-day semantics; optional device-calendar/Google Calendar account selection with explicit read/write permission and one-way/manual sync choices; persistence, restore and emulator UI tests. Do not claim Google Calendar integration until it is implemented and verified.
+- Offline month, week and day views; Monday-first month grid, selected-day agenda and event markers.
+- Existing event records remain backward compatible; reminder metadata is optional when loading older records.
+- All-day and timed event support, with overlap warnings before saving.
+- Per-event reminders (10 minutes, 30 minutes, 1 hour or 1 day before); notification permission is requested when a reminder is enabled.
+- Calendar reminders are rescheduled on app launch, device reboot, date changes and timezone changes. Alarms use Android's inexact scheduling API and may be delayed by Doze/battery policies.
+- Manual one-way export opens the Android calendar insertion flow. The user chooses an installed calendar app and account; Google Calendar can be used if installed and configured. Daybook does not request broad calendar read/write permissions.
+- Calendar events and reminder settings remain part of the existing Daybook backup store.
+
+**Remaining phase-4 verification and scope:** run emulator tests for reminder creation/edit/deletion, permission denial, reboot/time changes, overlap warnings, all-day events and calendar export. This is manual one-way handoff, not bidirectional Google Calendar sync, background sync, or calendar import. Direct Google Calendar API/OAuth sync is not implemented.
 
 ## Phase 5 — Academic and personal systems
+
 - Courses, semesters, timetable, attendance, assessments and GPA.
 - Focus analytics, habits, routines, sleep and wellbeing.
 - Streaks based on explicit completed activity, not app opens.
 
 ## Phase 6 — Backup and portability
+
 - Versioned backup/restore with preflight validation and recovery tests.
 - Optional CSV budget export; no automatic cloud sync.
 
 ## Phase 7 — Polish and release
+
 - Accessibility, performance, permission and dependency audits.
 - Secure release signing and install/upgrade verification.
 
 ## Cross-phase rules
+
 - Keep all work on `rebuild/android-native`; do not change `main` without explicit approval.
 - Never mark a phase complete based on UI appearance alone.
 - Preserve existing user data during migration and restore.
