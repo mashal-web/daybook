@@ -1,88 +1,84 @@
 package com.mashal.daybook.budget
 
+import java.time.LocalDate
 import java.time.YearMonth
 
 data class MonthlyBudgetSummary(
-    val currencyCode: String,
-    val incomeMinor: Long,
-    val expenseMinor: Long,
-    val refundMinor: Long,
-    val transferMinor: Long
+    val currencyCode: String, val incomeMinor: Long, val expenseMinor: Long,
+    val refundMinor: Long, val transferMinor: Long
 ) {
-    /** Transfers are excluded from income and spending to prevent double counting. */
-    val netCashFlowMinor: Long
-        get() = incomeMinor - expenseMinor + refundMinor
-
-    val netExpenseMinor: Long
-        get() = expenseMinor - refundMinor
+    val netCashFlowMinor: Long get() = incomeMinor - expenseMinor + refundMinor
+    val netExpenseMinor: Long get() = expenseMinor - refundMinor
 }
-
 data class CategoryBudgetSummary(
-    val categoryId: String,
-    val currencyCode: String,
-    val limitMinor: Long,
-    val rolloverMinor: Long,
-    val spentMinor: Long
+    val categoryId: String, val currencyCode: String, val limitMinor: Long,
+    val rolloverMinor: Long, val spentMinor: Long
 ) {
-    val availableMinor: Long
-        get() = limitMinor + rolloverMinor - spentMinor
-
-    val isOverBudget: Boolean
-        get() = availableMinor < 0L
+    val availableMinor: Long get() = limitMinor + rolloverMinor - spentMinor
+    val isOverBudget: Boolean get() = availableMinor < 0L
 }
+data class AccountBalance(val accountId: String, val currencyCode: String, val balanceMinor: Long)
 
 object BudgetCalculator {
-    fun monthlySummary(
-        transactions: Iterable<BudgetTransaction>,
-        period: YearMonth,
-        currencyCode: String = "PKR"
-    ): MonthlyBudgetSummary {
-        require(currencyCode.matches(Regex("[A-Z]{3}"))) { "Currency must be a three-letter ISO code." }
-        val matching = transactions.filter {
-            YearMonth.from(it.date) == period && it.currencyCode == currencyCode
-        }
-        return MonthlyBudgetSummary(
-            currencyCode = currencyCode,
-            incomeMinor = matching.sumOf { if (it.type == BudgetTransactionType.INCOME) it.amountMinor else 0L },
-            expenseMinor = matching.sumOf { if (it.type == BudgetTransactionType.EXPENSE) it.amountMinor else 0L },
-            refundMinor = matching.sumOf { if (it.type == BudgetTransactionType.REFUND) it.amountMinor else 0L },
-            transferMinor = matching.sumOf { if (it.type == BudgetTransactionType.TRANSFER) it.amountMinor else 0L }
-        )
+    fun monthlySummary(transactions: Iterable<BudgetTransaction>, period: YearMonth, currencyCode: String = "PKR"): MonthlyBudgetSummary {
+        require(currencyCode.matches(Regex("[A-Z]{3}")))
+        val matching = transactions.filter { YearMonth.from(it.date) == period && it.currencyCode == currencyCode }
+        return MonthlyBudgetSummary(currencyCode,
+            matching.sumOf { if (it.type == BudgetTransactionType.INCOME) it.amountMinor else 0L },
+            matching.sumOf { if (it.type == BudgetTransactionType.EXPENSE) it.amountMinor else 0L },
+            matching.sumOf { if (it.type == BudgetTransactionType.REFUND) it.amountMinor else 0L },
+            matching.sumOf { if (it.type == BudgetTransactionType.TRANSFER) it.amountMinor else 0L })
     }
 
-    fun categorySummary(
-        transactions: Iterable<BudgetTransaction>,
-        budget: CategoryBudget
-    ): CategoryBudgetSummary {
+    fun categorySummary(transactions: Iterable<BudgetTransaction>, budget: CategoryBudget): CategoryBudgetSummary {
         val matching = transactions.filter {
-            YearMonth.from(it.date) == budget.period &&
-                it.currencyCode == budget.currencyCode &&
-                it.categoryId == budget.categoryId
+            YearMonth.from(it.date) == budget.period && it.currencyCode == budget.currencyCode && it.categoryId == budget.categoryId
         }
-        val expenses = matching.sumOf {
-            if (it.type == BudgetTransactionType.EXPENSE) it.amountMinor else 0L
-        }
-        val refunds = matching.sumOf {
-            if (it.type == BudgetTransactionType.REFUND) it.amountMinor else 0L
-        }
-        return CategoryBudgetSummary(
-            categoryId = budget.categoryId,
-            currencyCode = budget.currencyCode,
-            limitMinor = budget.limitMinor,
-            rolloverMinor = if (budget.rolloverEnabled) budget.openingRolloverMinor else 0L,
-            spentMinor = expenses - refunds
-        )
+        val expenses = matching.sumOf { if (it.type == BudgetTransactionType.EXPENSE) it.amountMinor else 0L }
+        val refunds = matching.sumOf { if (it.type == BudgetTransactionType.REFUND) it.amountMinor else 0L }
+        return CategoryBudgetSummary(budget.categoryId, budget.currencyCode, budget.limitMinor,
+            if (budget.rolloverEnabled) budget.openingRolloverMinor else 0L, expenses - refunds)
     }
 
-    fun validateRefund(
-        refund: BudgetTransaction,
-        originalExpense: BudgetTransaction
-    ): Boolean {
-        if (refund.type != BudgetTransactionType.REFUND) return false
-        if (originalExpense.type != BudgetTransactionType.EXPENSE) return false
-        return refund.relatedTransactionId == originalExpense.id &&
-            refund.categoryId == originalExpense.categoryId &&
-            refund.currencyCode == originalExpense.currencyCode &&
-            refund.date >= originalExpense.date
+    fun accountBalances(accounts: Iterable<BudgetAccount>, transactions: Iterable<BudgetTransaction>): List<AccountBalance> =
+        accounts.map { account ->
+            val related = transactions.filter { it.currencyCode == account.currencyCode }
+            val balance = related.fold(account.openingBalanceMinor) { total, tx ->
+                total + when (tx.type) {
+                    BudgetTransactionType.INCOME -> if (tx.accountId == account.id) tx.amountMinor else 0L
+                    BudgetTransactionType.EXPENSE -> if (tx.accountId == account.id) -tx.amountMinor else 0L
+                    BudgetTransactionType.REFUND -> if (tx.accountId == account.id) tx.amountMinor else 0L
+                    BudgetTransactionType.TRANSFER -> (if (tx.toAccountId == account.id) tx.amountMinor else 0L) -
+                        (if (tx.fromAccountId == account.id) tx.amountMinor else 0L)
+                }
+            }
+            AccountBalance(account.id, account.currencyCode, balance)
+        }
+
+    /** Creates deterministic IDs so generating the same date range twice cannot duplicate entries. */
+    fun recurringOccurrences(rule: RecurringBudgetTransaction, from: LocalDate, through: LocalDate): List<BudgetTransaction> {
+        if (!rule.isActive || through.isBefore(from)) return emptyList()
+        val dates = generateSequence(0L) { it + 1L }.map { index ->
+            when (rule.frequency) {
+                RecurrenceFrequency.DAILY -> rule.startsOn.plusDays(index)
+                RecurrenceFrequency.WEEKLY -> rule.startsOn.plusWeeks(index)
+                RecurrenceFrequency.MONTHLY -> rule.startsOn.plusMonths(index)
+                RecurrenceFrequency.YEARLY -> rule.startsOn.plusYears(index)
+            }
+        }.takeWhile { !it.isAfter(through) && (rule.endsOn == null || !it.isAfter(rule.endsOn)) }
+        return dates.filter { !it.isBefore(from) && !it.isBefore(rule.startsOn) }.map { date ->
+            BudgetTransaction(
+                id = "recurring:${rule.id}:$date", type = rule.type, amountMinor = rule.amountMinor,
+                currencyCode = rule.currencyCode, date = date, categoryId = rule.categoryId,
+                accountId = rule.accountId, note = "Recurring"
+            )
+        }.toList()
+    }
+
+    fun validateRefund(refund: BudgetTransaction, originalExpense: BudgetTransaction): Boolean {
+        if (refund.type != BudgetTransactionType.REFUND || originalExpense.type != BudgetTransactionType.EXPENSE) return false
+        return refund.relatedTransactionId == originalExpense.id && refund.categoryId == originalExpense.categoryId &&
+            refund.currencyCode == originalExpense.currencyCode && refund.date >= originalExpense.date &&
+            refund.amountMinor <= originalExpense.amountMinor
     }
 }
