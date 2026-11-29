@@ -11,7 +11,6 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
@@ -41,13 +40,18 @@ class DaybookNavigationSmokeTest {
         compose.onNodeWithText("Budget").performClick()
 
         compose.onNodeWithText("Your money, accounts and monthly limits.").assertIsDisplayed()
-        compose.onNodeWithTag("budget-list").performScrollToNode(hasText("Monthly spending limit"))
+        val budgetList = compose.onNodeWithTag("budget-list")
+        budgetList.performScrollToNode(hasText("Monthly spending limit"))
         compose.onNodeWithText("Monthly spending limit").assertIsDisplayed()
         compose.onNodeWithText("Accounts").assertIsDisplayed()
-        compose.onNodeWithText("Categories").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Savings goals").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Recurring rules").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Transactions").performScrollTo().assertIsDisplayed()
+        budgetList.performScrollToNode(hasText("Categories"))
+        compose.onNodeWithText("Categories").assertIsDisplayed()
+        budgetList.performScrollToNode(hasText("Savings goals"))
+        compose.onNodeWithText("Savings goals").assertIsDisplayed()
+        budgetList.performScrollToNode(hasText("Recurring rules"))
+        compose.onNodeWithText("Recurring rules").assertIsDisplayed()
+        budgetList.performScrollToNode(hasText("Transactions"))
+        compose.onNodeWithText("Transactions").assertIsDisplayed()
     }
 
     @Test
@@ -59,11 +63,13 @@ class DaybookNavigationSmokeTest {
 
         compose.onNodeWithText("Prayer times").assertIsDisplayed()
         compose.onNodeWithText("Karachi ▾").assertIsDisplayed()
-        compose.onNodeWithTag("prayer-list").performScrollToNode(hasText("Hanafi"))
+        val prayerList = compose.onNodeWithTag("prayer-list")
+        prayerList.performScrollToNode(hasText("Hanafi"))
         compose.onNodeWithText("Hanafi").assertIsDisplayed()
         compose.onNodeWithText("Shafi").assertIsDisplayed()
+        prayerList.performScrollToNode(hasText("Use device location"))
         compose.onNodeWithText("Use device location").assertIsDisplayed()
-        compose.onNodeWithTag("prayer-list").performScrollToNode(hasText("Prayer reminders"))
+        prayerList.performScrollToNode(hasText("Prayer reminders"))
         compose.onNodeWithText("Prayer reminders").assertIsDisplayed()
     }
 
