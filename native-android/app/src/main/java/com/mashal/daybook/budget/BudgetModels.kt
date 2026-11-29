@@ -70,7 +70,7 @@ data class MonthlyBudgetLimit(
         require(currencyCode.matches(Regex("[A-Z]{3}")))
     }
     fun availableMinor(netSpendingMinor: Long): Long =
-        limitMinor + if (rolloverEnabled) openingRolloverMinor else 0L - netSpendingMinor
+        limitMinor + (if (rolloverEnabled) openingRolloverMinor else 0L) - netSpendingMinor
 }
 
 enum class RecurrenceFrequency { DAILY, WEEKLY, MONTHLY, YEARLY }
