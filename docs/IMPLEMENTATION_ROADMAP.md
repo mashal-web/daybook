@@ -42,11 +42,21 @@
 
 **Remaining phase-4 verification and scope:** run emulator tests for reminder creation/edit/deletion, permission denial, reboot/time changes, overlap warnings, all-day events and calendar export. This is manual one-way handoff, not bidirectional Google Calendar sync, background sync, or calendar import. Direct Google Calendar API/OAuth sync is not implemented.
 
-## Phase 5 — Academic and personal systems
+## Phase 5 — Academic and personal systems (implementation complete; CI and device verification required)
 
-- Courses, semesters, timetable, attendance, assessments and GPA.
-- Focus analytics, habits, routines, sleep and wellbeing.
-- Streaks based on explicit completed activity, not app opens.
+- Semester management with optional date ranges; deleting a semester with linked courses is blocked.
+- Course records with code, instructor, credit hours, notes and manually entered 0.00–4.00 grade points.
+- Weekly course timetable with 24-hour time validation and same-semester overlap detection.
+- Attendance records by course/date with present, absent, late and excused statuses; same-day entries update rather than duplicate.
+- Assessment records for quizzes, assignments, labs, midterms and finals, including marks and course weight. Course assessment weights are capped at 100%.
+- Semester GPA is credit-hour weighted and uses only grade points explicitly entered by the user. No institution-specific letter-grade conversion is assumed.
+- Attendance percentage counts present and late as attended and excludes excused sessions from the denominator; this rule is shown in-app and must be checked against the user's university policy.
+- Existing legacy course records are migrated into an “Imported courses” semester on first load. Original legacy records are retained; project data remains untouched.
+- Manual sleep log records bedtime/wake time and calculates overnight duration; history is stored locally, with a configurable sleep goal and 7-day average.
+- Habit streaks are calculated from explicitly completed daily habit records, not app opens. Existing focus-session history, daily target and streak analytics remain in place.
+- Academic and sleep records use existing preference files already included in version-4 manual backups; no backup-version bump is required.
+
+**Remaining phase-5 verification:** run JVM tests, Android APK assembly and emulator UI tests; verify legacy-course migration, semester/course persistence, timetable conflict checks, attendance/assessment calculations, GPA against official university grade points, sleep overnight calculations and backup/restore round-trip on a physical device. SharedPreferences JSON remains the current local MVP store.
 
 ## Phase 6 — Backup and portability
 
