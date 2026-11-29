@@ -369,11 +369,15 @@ private fun TransactionDialog(
     }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(if (initial == null) "Add transaction" else "Edit transaction") }, text = {
         Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                listOf(BudgetTransactionType.EXPENSE, BudgetTransactionType.INCOME, BudgetTransactionType.TRANSFER, BudgetTransactionType.REFUND).forEach { option ->
-                    FilterChip(type == option, { type = option }, label = { Text(option.name.lowercase().replaceFirstChar { it.uppercase() }) })
+            listOf(BudgetTransactionType.EXPENSE, BudgetTransactionType.INCOME, BudgetTransactionType.TRANSFER, BudgetTransactionType.REFUND)
+                .chunked(2).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        row.forEach { option ->
+                            FilterChip(type == option, { type = option },
+                                label = { Text(option.name.lowercase().replaceFirstChar { it.uppercase() }) })
+                        }
+                    }
                 }
-            }
             OutlinedTextField(amountText, { amountText = it.filter { ch -> ch.isDigit() || ch == '.' }.take(12) },
                 label = { Text("Amount in PKR") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             if (type == BudgetTransactionType.TRANSFER) {
