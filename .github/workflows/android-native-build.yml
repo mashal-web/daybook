@@ -60,6 +60,7 @@ jobs:
           arch: x86_64
           profile: pixel_2
           emulator-boot-timeout: 600
+          disable-linux-hardware-acceleration: false
           script: gradle -p native-android :app:connectedDebugAndroidTest
 
       - name: Upload debug APK
