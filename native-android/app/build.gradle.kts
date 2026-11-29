@@ -3,6 +3,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val releaseKeystorePath = providers.environmentVariable("DAYBOOK_RELEASE_KEYSTORE_PATH").orNull
+
 android {
     namespace = "com.mashal.daybook"
     compileSdk = 36
@@ -22,7 +24,7 @@ android {
 
     signingConfigs {
         create("release") {
-            storeFile = providers.environmentVariable("DAYBOOK_RELEASE_KEYSTORE_PATH").orNull?.let(::file)
+            storeFile = releaseKeystorePath?.let { project.file(it) }
             storePassword = providers.environmentVariable("DAYBOOK_RELEASE_STORE_PASSWORD").orNull
             keyAlias = providers.environmentVariable("DAYBOOK_RELEASE_KEY_ALIAS").orNull
             keyPassword = providers.environmentVariable("DAYBOOK_RELEASE_KEY_PASSWORD").orNull
@@ -33,7 +35,9 @@ android {
         getByName("release") {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("release")
+            if (releaseKeystorePath != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
