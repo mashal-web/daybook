@@ -25,6 +25,23 @@ import java.time.YearMonth
 @RunWith(AndroidJUnit4::class)
 class BudgetBackupRoundTripTest {
     @Test
+    fun corruptBudgetJsonIsPreservedAndReportedInsteadOfReset() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val originalBackup = DaybookBackup.export(context)
+        val preferences = context.getSharedPreferences("daybook_budget_v1", Context.MODE_PRIVATE)
+        val corruptValue = "{not-valid-json"
+        try {
+            preferences.edit().putString("transactions_v1", corruptValue).commit()
+            assertThrows(org.json.JSONException::class.java) {
+                BudgetStorage.loadTransactions(context)
+            }
+            assertEquals(corruptValue, preferences.getString("transactions_v1", null))
+        } finally {
+            DaybookBackup.restore(context, originalBackup)
+        }
+    }
+
+    @Test
     fun budgetDataSurvivesBackupRestoreAndInvalidBackupDoesNotMutateIt() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val originalBackup = DaybookBackup.export(context)
