@@ -16,7 +16,7 @@ Native Android application built with Kotlin, Jetpack Compose and Material 3.
 - Home dashboard, editable profile name and persistent light/dark theme preference.
 - Tasks: create, edit, complete/reopen and delete, with optional due-date validation.
 - Planner: create, edit and delete dated events, with ISO date and chronological time-range validation.
-- Work: project tracking, academic courses, habits, daily routines, focus timer, wellbeing check-in, prayer-time editor and backup/assistant information.
+- Work: project tracking, academic courses, habits, daily routines, focus timer, wellbeing check-in, automatic prayer timetable and backup/assistant information.
 - Insights: local activity summary.
 
 All current user records are stored locally using Android SharedPreferences. This is a lightweight first implementation; migration to a more robust database is a future hardening task.
@@ -32,7 +32,7 @@ Open **Work → Backup & AI**.
 - Keep exported backups in a safe location. Anyone with access to an unencrypted backup file can read its contents.
 - Restore should be tested with a real device backup before relying on it as the only copy.
 
-## AI status
+## Prayer times\n\n- Offline prayer calculations using the Adhan Kotlin library, with Karachi as the default city and calculation method.\n- Manual selection of supported Pakistani cities or optional approximate device location (coarse location permission only).\n- Hanafi/Shafi Asr selection, calculation method selection and per-prayer minute adjustments.\n- Daily and 30-day timetable, next-prayer countdown and opt-in notifications.\n- Reminder alarms are rescheduled after device boot, date changes and timezone changes. Android may delay inexact alarms; notification delivery depends on the user's notification permission and device settings.\n- Prayer times can differ from a local mosque timetable; users should compare and adjust them where needed.\n\n## AI status
 
 The AI provider is not connected. The screen documents the approval-first policy but does not claim to provide live AI responses. A provider, secure backend/proxy and explicit action-review implementation are still required before enabling AI features. Do not place a private provider API key in the Android app.
 
