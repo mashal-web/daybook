@@ -27,7 +27,7 @@ class DaybookNavigationSmokeTest {
         compose.onNodeWithText("Your schedule stays on this device and works offline.").assertIsDisplayed()
 
         compose.onNode(hasText("Tasks") and hasClickAction()).performClick()
-        compose.onNodeWithText("Your task list is clear").assertIsDisplayed()
+        compose.onNodeWithText("Your task list is clear").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -35,7 +35,7 @@ class DaybookNavigationSmokeTest {
         compose.onNode(hasText("Work") and hasClickAction()).performClick()
         compose.onNodeWithText("Budget").performClick()
 
-        compose.onNodeWithText("Monthly spending limit").assertIsDisplayed()
+        compose.onNodeWithText("Monthly spending limit").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Accounts").assertIsDisplayed()
         compose.onNodeWithText("Categories").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Savings goals").performScrollTo().assertIsDisplayed()
@@ -47,7 +47,7 @@ class DaybookNavigationSmokeTest {
     fun prayerPanelShowsCalculatedTimesAndSettings() {
         compose.onNode(hasText("Work") and hasClickAction()).performClick()
         compose.onNodeWithText("Personal").performClick()
-        compose.onNodeWithText("Prayer").performClick()
+        compose.onNodeWithText("Prayer").performScrollTo().performClick()
 
         compose.onNodeWithText("Prayer times").assertIsDisplayed()
         compose.onNodeWithText("Karachi ▾").assertIsDisplayed()
