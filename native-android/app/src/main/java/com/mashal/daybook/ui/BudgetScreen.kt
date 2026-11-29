@@ -268,11 +268,20 @@ fun BudgetScreen(modifier: Modifier = Modifier) {
     }
     confirmDelete?.let { target ->
         AlertDialog(onDismissRequest = { confirmDelete = null }, title = { Text("Delete transaction?") },
-            text = { Text("This permanently removes this transaction from the local budget history.") },
-            confirmButton = { Button(onClick = {
-                persistTransactions(transactions.filterNot { it.id == target.id })
-                confirmDelete = null
-            }) { Text("Delete") } },
+            text = {
+                val linkedRefunds = transactions.filter { it.type == BudgetTransactionType.REFUND && it.relatedTransactionId == target.id }
+                Text(if (target.type == BudgetTransactionType.EXPENSE && linkedRefunds.isNotEmpty())
+                    "This expense has ${linkedRefunds.size} linked refund(s). Delete those refunds first to preserve budget history."
+                    else "This permanently removes this transaction from the local budget history.")
+            },
+            confirmButton = {
+                val hasLinkedRefunds = target.type == BudgetTransactionType.EXPENSE &&
+                    transactions.any { it.type == BudgetTransactionType.REFUND && it.relatedTransactionId == target.id }
+                Button(enabled = !hasLinkedRefunds, onClick = {
+                    persistTransactions(transactions.filterNot { it.id == target.id })
+                    confirmDelete = null
+                }) { Text("Delete") }
+            },
             dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Cancel") } })
     }
     if (showAccountDialog) AccountDialog(accounts.toList(), onDismiss = { showAccountDialog = false }) { account ->
@@ -356,6 +365,12 @@ private fun TransactionDialog(
     val date = runCatching { LocalDate.parse(dateText) }.getOrNull()
     val validDetails = when (type) {
         BudgetTransactionType.TRANSFER -> fromAccountId.isNotBlank() && toAccountId.isNotBlank() && fromAccountId != toAccountId
+        BudgetTransactionType.EXPENSE -> {
+            val alreadyRefunded = existingTransactions.filter {
+                it.type == BudgetTransactionType.REFUND && it.relatedTransactionId == initial?.id
+            }.sumOf { it.amountMinor }
+            categoryId.isNotBlank() && accountId.isNotBlank() && amount != null && amount >= alreadyRefunded
+        }
         BudgetTransactionType.REFUND -> {
             val original = refundable.firstOrNull { it.id == relatedId }
             val alreadyRefunded = existingTransactions.filter {
@@ -408,6 +423,10 @@ private fun TransactionDialog(
             if (amountText.isNotBlank() && (amount == null || amount <= 0L)) Text("Enter a positive amount with up to two decimal places.", color = MaterialTheme.colorScheme.error)
             if (date == null) Text("Enter a valid date.", color = MaterialTheme.colorScheme.error)
             if (type == BudgetTransactionType.REFUND && refundable.isEmpty()) Text("Add an expense before recording a refund.", color = MaterialTheme.colorScheme.error)
+            if (type == BudgetTransactionType.EXPENSE && initial != null) {
+                val refunded = existingTransactions.filter { it.type == BudgetTransactionType.REFUND && it.relatedTransactionId == initial.id }.sumOf { it.amountMinor }
+                if (amount != null && amount < refunded) Text("Expense amount cannot be lower than its linked refunds.", color = MaterialTheme.colorScheme.error)
+            }
         }
     }, confirmButton = {
         Button(enabled = amount != null && amount > 0L && date != null && validDetails,
