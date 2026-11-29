@@ -54,9 +54,11 @@ internal object CalendarReminderScheduler {
         val pending = PendingIntent.getBroadcast(
             context, eventId.hashCode(), intent,
             PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
-        ) ?: return
-        (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pending)
-        pending.cancel()
+        )
+        if (pending != null) {
+            (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pending)
+            pending.cancel()
+        }
         saveScheduledIds(context, scheduledIds(context).apply { remove(eventId) })
     }
 
