@@ -86,6 +86,8 @@ fun BudgetScreen(modifier: Modifier = Modifier) {
     var showCategoryDialog by remember { mutableStateOf(false) }
     var showRecurringDialog by remember { mutableStateOf(false) }
     var goalToAdjust by remember { mutableStateOf<SavingsGoal?>(null) }
+    var goalToDelete by remember { mutableStateOf<SavingsGoal?>(null) }
+    var recurringToDelete by remember { mutableStateOf<RecurringBudgetTransaction?>(null) }
     var saveError by remember { mutableStateOf<String?>(null) }
     val loadError = listOf(transactionLoad, categoryLoad, accountLoad, limitLoad, goalLoad, recurringLoad, monthlyLimitLoad)
         .firstNotNullOfOrNull { it.exceptionOrNull()?.message }
@@ -217,7 +219,10 @@ fun BudgetScreen(modifier: Modifier = Modifier) {
             items(goals, key = { "goal-${it.id}" }) { goal ->
                 Card(shape = RoundedCornerShape(16.dp)) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(goal.title, fontWeight = FontWeight.SemiBold)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text(goal.title, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            IconButton(onClick = { goalToDelete = goal }) { Icon(Icons.Outlined.Delete, contentDescription = "Delete savings goal") }
+                        }
                         Text("${goal.progressPercent}% · ${money(goal.savedMinor)} saved · ${money(goal.remainingMinor)} remaining")
                         TextButton(onClick = { goalToAdjust = goal }) { Text("Add / withdraw") }
                     }
@@ -242,10 +247,16 @@ fun BudgetScreen(modifier: Modifier = Modifier) {
                         Text("${rule.type.name.lowercase().replaceFirstChar { it.uppercase() }} · ${money(rule.amountMinor)}", fontWeight = FontWeight.SemiBold)
                         Text("${rule.frequency.name.lowercase()} · next ${rule.nextDueDate}", style = MaterialTheme.typography.bodySmall)
                     }
-                    TextButton(onClick = {
-                        val updated = recurring.map { if (it.id == rule.id) it.copy(isActive = !it.isActive) else it }
-                        runCatching { BudgetStorage.saveRecurring(context, updated) }.onSuccess { recurring.clear(); recurring.addAll(updated) }
-                    }) { Text(if (rule.isActive) "Pause" else "Resume") }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = {
+                            val updated = recurring.map { if (it.id == rule.id) it.copy(isActive = !it.isActive) else it }
+                            runCatching { BudgetStorage.saveRecurring(context, updated) }.onSuccess { recurring.clear(); recurring.addAll(updated) }
+                                .onFailure { saveError = "Recurring rule update failed: ${it.message}" }
+                        }) { Text(if (rule.isActive) "Pause" else "Resume") }
+                        IconButton(onClick = { recurringToDelete = rule }) {
+                            Icon(Icons.Outlined.Delete, contentDescription = "Delete recurring rule")
+                        }
+                    }
                 }
             }
             item {
@@ -349,6 +360,28 @@ fun BudgetScreen(modifier: Modifier = Modifier) {
         val updated = recurring.toList() + rule
         runCatching { BudgetStorage.saveRecurring(context, updated) }.onSuccess { recurring.clear(); recurring.addAll(updated); showRecurringDialog = false }
             .onFailure { saveError = "Recurring rule save failed: ${it.message}" }
+    }
+    goalToDelete?.let { goal ->
+        AlertDialog(onDismissRequest = { goalToDelete = null }, title = { Text("Delete savings goal?") },
+            text = { Text("This removes the goal and its saved progress from this device.") },
+            confirmButton = { Button(onClick = {
+                val updated = goals.filterNot { it.id == goal.id }
+                runCatching { BudgetStorage.saveSavingsGoals(context, updated) }.onSuccess {
+                    goals.clear(); goals.addAll(updated); goalToDelete = null
+                }.onFailure { saveError = "Goal deletion failed: ${it.message}" }
+            }) { Text("Delete") } },
+            dismissButton = { TextButton(onClick = { goalToDelete = null }) { Text("Cancel") } })
+    }
+    recurringToDelete?.let { rule ->
+        AlertDialog(onDismissRequest = { recurringToDelete = null }, title = { Text("Delete recurring rule?") },
+            text = { Text("This removes the rule. Transactions already generated from it will remain in your history.") },
+            confirmButton = { Button(onClick = {
+                val updated = recurring.filterNot { it.id == rule.id }
+                runCatching { BudgetStorage.saveRecurring(context, updated) }.onSuccess {
+                    recurring.clear(); recurring.addAll(updated); recurringToDelete = null
+                }.onFailure { saveError = "Recurring rule deletion failed: ${it.message}" }
+            }) { Text("Delete") } },
+            dismissButton = { TextButton(onClick = { recurringToDelete = null }) { Text("Cancel") } })
     }
     goalToAdjust?.let { goal ->
         GoalAdjustmentDialog(goal, onDismiss = { goalToAdjust = null }) { delta ->
