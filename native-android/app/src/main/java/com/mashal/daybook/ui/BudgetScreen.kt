@@ -1,5 +1,7 @@
 package com.mashal.daybook.ui
 
+import android.app.Activity
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -93,6 +95,20 @@ fun BudgetScreen(modifier: Modifier = Modifier) {
     var saveError by remember { mutableStateOf<String?>(null) }
     val loadError = listOf(transactionLoad, categoryLoad, accountLoad, limitLoad, goalLoad, recurringLoad, monthlyLimitLoad)
         .firstNotNullOfOrNull { it.exceptionOrNull()?.message }
+    if (loadError != null) {
+        Column(
+            Modifier.fillMaxSize().padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("Budget data unavailable", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(
+                "Daybook could not read saved budget data. Editing is disabled to protect your existing records. Restore a known-good backup before continuing. Details: $loadError",
+                color = MaterialTheme.colorScheme.error
+            )
+            Button(onClick = { (context as? Activity)?.recreate() }) { Text("Retry") }
+        }
+        return
+    }
     val monthly = transactions.filter { YearMonth.from(it.date) == month }
     val summary = BudgetCalculator.monthlySummary(monthly, month)
     val balances = BudgetCalculator.accountBalances(accounts, transactions)
