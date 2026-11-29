@@ -69,10 +69,17 @@
 
 **Remaining phase-6 verification:** run JVM tests, APK and Android test APK assembly, emulator recovery tests, and manually export/open a CSV with commas, quotes, refunds and transfers on a physical device. Existing JSON backups remain unencrypted; users must protect exported files.
 
-## Phase 7 — Polish and release
+## Phase 7 — Polish and release (automation and release configuration implemented; device sign-off and signing secrets required)
 
-- Accessibility, performance, permission and dependency audits.
-- Secure release signing and install/upgrade verification.
+- Android Lint is part of CI and fails the build on fatal findings.
+- Weekly Dependabot updates cover Gradle dependencies and GitHub Actions.
+- Release build uses R8 code shrinking/resource shrinking and a private release signing configuration sourced only from environment variables.
+- Manual signed release workflow is restricted to main and requires four repository Actions secrets; the decoded keystore exists only in the temporary runner directory and is removed after the job.
+- Emulator CI runs an install/upgrade smoke test: installs versionCode 1, writes a SharedPreferences marker, installs versionCode 2 over it, then confirms the marker survives.
+- Added an explicit accessibility, performance, permission, data-safety and physical-device release checklist.
+- Manifest review: notification, coarse-location and boot-completed permissions only; internal receivers are not exported, auto-backup is disabled and cleartext traffic remains disabled by default.
+
+**Remaining phase-7 release gate:** resolve any CI failures; add and protect the signing secrets; run the signed release workflow; inspect the minified APK/AAB; verify clean install and signed upgrade on a physical device; complete TalkBack, large-font, permission-denial, notification, low-memory performance and backup/restore checks. No production signing key is committed and no physical-device sign-off is claimed.
 
 ## Cross-phase rules
 
