@@ -85,6 +85,7 @@ fun BudgetScreen(modifier: Modifier = Modifier) {
     var showAccountDialog by remember { mutableStateOf(false) }
     var showCategoryDialog by remember { mutableStateOf(false) }
     var showRecurringDialog by remember { mutableStateOf(false) }
+    var editingRecurring by remember { mutableStateOf<RecurringBudgetTransaction?>(null) }
     var goalToAdjust by remember { mutableStateOf<SavingsGoal?>(null) }
     var goalToDelete by remember { mutableStateOf<SavingsGoal?>(null) }
     var recurringToDelete by remember { mutableStateOf<RecurringBudgetTransaction?>(null) }
@@ -241,7 +242,7 @@ fun BudgetScreen(modifier: Modifier = Modifier) {
                 }
             }
             item {
-                SectionHeader("Recurring rules") { showRecurringDialog = true }
+                SectionHeader("Recurring rules") { editingRecurring = null; showRecurringDialog = true }
                 TextButton(onClick = {
                     val generated = recurring.flatMap { rule ->
                         BudgetCalculator.recurringOccurrences(rule, rule.nextDueDate, LocalDate.now())
@@ -258,6 +259,7 @@ fun BudgetScreen(modifier: Modifier = Modifier) {
                     Column(Modifier.weight(1f)) {
                         Text("${rule.type.name.lowercase().replaceFirstChar { it.uppercase() }} · ${money(rule.amountMinor)}", fontWeight = FontWeight.SemiBold)
                         Text("${rule.frequency.name.lowercase()} · next ${rule.nextDueDate}", style = MaterialTheme.typography.bodySmall)
+                        TextButton(onClick = { editingRecurring = rule; showRecurringDialog = true }) { Text("Edit") }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = {
@@ -368,7 +370,7 @@ fun BudgetScreen(modifier: Modifier = Modifier) {
         runCatching { BudgetStorage.saveSavingsGoals(context, updated) }.onSuccess { goals.clear(); goals.addAll(updated); showGoalDialog = false }
             .onFailure { saveError = "Goal save failed: ${it.message}" }
     }
-    if (showRecurringDialog) RecurringDialog(categories.toList(), onDismiss = { showRecurringDialog = false }) { rule ->
+    if (showRecurringDialog) RecurringDialog(categories.toList(), editingRecurring, onDismiss = { showRecurringDialog = false; editingRecurring = null }) { rule ->
         val updated = recurring.toList() + rule
         runCatching { BudgetStorage.saveRecurring(context, updated) }.onSuccess { recurring.clear(); recurring.addAll(updated); showRecurringDialog = false }
             .onFailure { saveError = "Recurring rule save failed: ${it.message}" }
@@ -652,7 +654,7 @@ private fun RecurringDialog(categories: List<BudgetCategory>, onDismiss: () -> U
     if (available.none { it.id == category }) category = available.firstOrNull()?.id.orEmpty()
     val amount = runCatching { BigDecimal(amountText).movePointRight(2).setScale(0, RoundingMode.UNNECESSARY).longValueExact() }.getOrNull()
     val start = runCatching { LocalDate.parse(startText) }.getOrNull()
-    AlertDialog(onDismissRequest = onDismiss, title = { Text("Recurring transaction") }, text = {
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(if (initial == null) "Recurring transaction" else "Edit recurring rule") }, text = {
         Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Row { FilterChip(type == BudgetTransactionType.EXPENSE, { type = BudgetTransactionType.EXPENSE }, label = { Text("Expense") }); FilterChip(type == BudgetTransactionType.INCOME, { type = BudgetTransactionType.INCOME }, label = { Text("Income") }) }
             OutlinedTextField(amountText, { amountText = it.filter { c -> c.isDigit() || c == '.' } }, label = { Text("Amount (PKR)") })
