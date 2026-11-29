@@ -14,7 +14,6 @@ import com.mashal.daybook.ui.CalendarReminderScheduler
 import com.mashal.daybook.ui.PlannerStorage
 import com.mashal.daybook.R
 import java.time.LocalDate
-import java.time.ZoneId
 
 object PrayerReminderScheduler {
     private const val CHANNEL_ID = "prayer_times"
