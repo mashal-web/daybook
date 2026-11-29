@@ -46,7 +46,7 @@ class DaybookNavigationSmokeTest {
 
     @Test
     fun prayerPanelShowsCalculatedTimesAndSettings() {
-        compose.onNodeWithContentDescription("Work").performClick()
+        compose.onNode(hasText("Work") and hasClickAction()).performClick()
         compose.onNodeWithText("Personal").performClick()
         compose.onNodeWithText("Prayer").performClick()
 
@@ -61,25 +61,25 @@ class DaybookNavigationSmokeTest {
     @Test
     fun taskAndPlannerRecordsSurviveActivityRecreation() {
         val taskTitle = "Persistence task 8472"
-        compose.onNodeWithContentDescription("Tasks").performClick()
+        compose.onNode(hasText("Tasks") and hasClickAction()).performClick()
         compose.onNodeWithContentDescription("Add task").performClick()
         compose.onNodeWithText("Task title").performTextInput(taskTitle)
         compose.onNodeWithText("Save").performClick()
         compose.onNodeWithText(taskTitle).assertIsDisplayed()
 
         compose.activityRule.scenario.recreate()
-        compose.onNodeWithContentDescription("Tasks").performClick()
+        compose.onNode(hasText("Tasks") and hasClickAction()).performClick()
         compose.onNodeWithText(taskTitle).assertIsDisplayed()
 
         val eventTitle = "Persistence event 8472"
-        compose.onNodeWithContentDescription("Planner").performClick()
+        compose.onNode(hasText("Planner") and hasClickAction()).performClick()
         compose.onNodeWithContentDescription("Add event").performClick()
         compose.onNodeWithText("Event title").performTextInput(eventTitle)
         compose.onNodeWithText("Save").performClick()
         compose.onNodeWithText(eventTitle).assertIsDisplayed()
 
         compose.activityRule.scenario.recreate()
-        compose.onNodeWithContentDescription("Planner").performClick()
+        compose.onNode(hasText("Planner") and hasClickAction()).performClick()
         compose.onNodeWithText(eventTitle).assertIsDisplayed()
     }
 }
