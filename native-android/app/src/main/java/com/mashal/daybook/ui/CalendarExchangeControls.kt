@@ -80,7 +80,7 @@ internal fun CalendarExchangeControls(
                 })
             },
             confirmButton = {
-                Button(onClick = {
+                Button(enabled = result.events.isNotEmpty(), onClick = {
                     val saved = onImport(result.events)
                     Toast.makeText(context, if (saved) "Calendar import saved." else "Calendar import could not be saved.", Toast.LENGTH_LONG).show()
                     pendingImport = null
