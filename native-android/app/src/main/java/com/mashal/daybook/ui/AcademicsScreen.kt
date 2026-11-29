@@ -365,7 +365,7 @@ private fun CourseAcademicDialog(item: AcademicCourse?, onDismiss: () -> Unit,
     var notes by remember(item?.id) { mutableStateOf(item?.notes.orEmpty()) }
     val creditValue = credits.toIntOrNull()
     val gradeValue = grade.toDoubleOrNull()
-    val valid = creditValue in 1..12 && (grade.isBlank() || gradeValue != null && gradeValue in 0.0..4.0)
+    val valid = creditValue != null && creditValue in 1..12 && (grade.isBlank() || gradeValue != null && gradeValue in 0.0..4.0)
     AlertDialog(onDismissRequest = onDismiss, title = { Text(if (item == null) "Add course" else "Edit course") },
         text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             OutlinedTextField(name, { name = it }, label = { Text("Course name") }, singleLine = true)
