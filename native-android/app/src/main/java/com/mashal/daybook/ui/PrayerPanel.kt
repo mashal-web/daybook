@@ -54,6 +54,13 @@ import kotlin.math.max
 fun AutomaticPrayerPanel() {
     val context = LocalContext.current
     var settings by remember { mutableStateOf(PrayerSettingsStore.load(context)) }
+
+    fun update(next: PrayerSettings) {
+        settings = next
+        PrayerSettingsStore.save(context, next)
+        PrayerReminderScheduler.schedule(context, next)
+    }
+
     var locationMenu by remember { mutableStateOf(false) }
     var methodMenu by remember { mutableStateOf(false) }
     var monthlyView by remember { mutableStateOf(false) }
@@ -71,12 +78,6 @@ fun AutomaticPrayerPanel() {
         else reminderMessage = "Allow notifications in Android settings to receive prayer reminders."
     }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-
-    fun update(next: PrayerSettings) {
-        settings = next
-        PrayerSettingsStore.save(context, next)
-        PrayerReminderScheduler.schedule(context, next)
-    }
 
     LaunchedEffect(Unit) {
         while (true) {
