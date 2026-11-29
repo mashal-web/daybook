@@ -13,8 +13,9 @@ import androidx.core.app.NotificationCompat
 import com.mashal.daybook.MainActivity
 import java.time.ZoneId
 
+private const val CALENDAR_CHANNEL_ID = "calendar_events"
+
 internal object CalendarReminderScheduler {
-    private const val CHANNEL_ID = "calendar_events"
 
     fun schedule(context: Context, event: PlannerEvent) {
         cancel(context, event.id)
@@ -59,7 +60,7 @@ class CalendarReminderReceiver : BroadcastReceiver() {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Calendar reminders", NotificationManager.IMPORTANCE_DEFAULT)
+                NotificationChannel(CALENDAR_CHANNEL_ID, "Calendar reminders", NotificationManager.IMPORTANCE_DEFAULT)
             )
         }
         val openApp = PendingIntent.getActivity(
@@ -67,7 +68,7 @@ class CalendarReminderReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val whenText = if (time.isBlank()) date else "$date · $time"
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val notification = NotificationCompat.Builder(context, CALENDAR_CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_my_calendar)
             .setContentTitle(title)
             .setContentText("Upcoming event · $whenText")
