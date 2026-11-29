@@ -65,16 +65,16 @@ private object WorkspaceStorage {
     private const val PROJECTS = "projects_v1"
     private const val COURSES = "courses_v1"
 
-    fun loadProjects(context: Context): List<DaybookProject> = runCatching {
+    fun loadProjects(context: Context): List<DaybookProject> {
         val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getString(PROJECTS, "[]") ?: "[]"
         val array = JSONArray(raw)
-        List(array.length()) { i ->
+        return List(array.length()) { i ->
             val item = array.getJSONObject(i)
             DaybookProject(item.getString("id"), item.getString("name"),
                 item.optString("description"), item.optString("status", "Not started"))
         }
-    }.getOrDefault(emptyList())
+    }
 
     fun saveProjects(context: Context, values: List<DaybookProject>) {
         val array = JSONArray()
@@ -85,20 +85,20 @@ private object WorkspaceStorage {
             })
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString(PROJECTS, array.toString()).apply()
+            .putString(PROJECTS, array.toString()).commit().also { check(it) { "Could not save projects." } }
     }
 
-    fun loadCourses(context: Context): List<AcademicCourse> = runCatching {
+    fun loadCourses(context: Context): List<AcademicCourse> {
         val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getString(COURSES, "[]") ?: "[]"
         val array = JSONArray(raw)
-        List(array.length()) { i ->
+        return List(array.length()) { i ->
             val item = array.getJSONObject(i)
             AcademicCourse(item.getString("id"), item.getString("name"),
                 item.optString("code"), item.optString("instructor"),
                 item.optString("credits"), item.optString("notes"))
         }
-    }.getOrDefault(emptyList())
+    }
 
     fun saveCourses(context: Context, values: List<AcademicCourse>) {
         val array = JSONArray()
@@ -110,19 +110,19 @@ private object WorkspaceStorage {
             })
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString(COURSES, array.toString()).apply()
+            .putString(COURSES, array.toString()).commit().also { check(it) { "Could not save courses." } }
     }
 }
 
 @Composable
 fun WorkspaceScreen() {
     val context = LocalContext.current
-    val projects = remember {
-        mutableStateListOf<DaybookProject>().apply { addAll(WorkspaceStorage.loadProjects(context)) }
-    }
-    val courses = remember {
-        mutableStateListOf<AcademicCourse>().apply { addAll(WorkspaceStorage.loadCourses(context)) }
-    }
+    val projectsLoad = remember { runCatching { WorkspaceStorage.loadProjects(context) } }
+    val coursesLoad = remember { runCatching { WorkspaceStorage.loadCourses(context) } }
+    val projects = remember { mutableStateListOf<DaybookProject>().apply { projectsLoad.getOrNull()?.let(::addAll) } }
+    val courses = remember { mutableStateListOf<AcademicCourse>().apply { coursesLoad.getOrNull()?.let(::addAll) } }
+    var projectsStorageError by remember { mutableStateOf(projectsLoad.exceptionOrNull()?.message) }
+    var coursesStorageError by remember { mutableStateOf(coursesLoad.exceptionOrNull()?.message) }
     var showingCourses by remember { mutableStateOf(false) }
     var showingPersonal by remember { mutableStateOf(false) }
     var showingBackup by remember { mutableStateOf(false) }
@@ -131,10 +131,22 @@ fun WorkspaceScreen() {
     var editingCourse by remember { mutableStateOf<AcademicCourse?>(null) }
     var showEditor by remember { mutableStateOf(false) }
 
+    fun persistProjects(previous: List<DaybookProject>): Boolean =
+        runCatching { WorkspaceStorage.saveProjects(context, projects.toList()) }.fold(
+            { true },
+            { error -> projectsStorageError = error.message ?: "Project data could not be saved."; projects.clear(); projects.addAll(previous); false }
+        )
+    fun persistCourses(previous: List<AcademicCourse>): Boolean =
+        runCatching { WorkspaceStorage.saveCourses(context, courses.toList()) }.fold(
+            { true },
+            { error -> coursesStorageError = error.message ?: "Course data could not be saved."; courses.clear(); courses.addAll(previous); false }
+        )
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
-            if (!showingPersonal && !showingBackup && !showingBudget) FloatingActionButton(
+            if (!showingPersonal && !showingBackup && !showingBudget &&
+                (if (showingCourses) coursesStorageError == null else projectsStorageError == null)) FloatingActionButton(
                 onClick = {
                     editingProject = null
                     editingCourse = null
@@ -152,6 +164,15 @@ fun WorkspaceScreen() {
             Text("Your workspace", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Text("Keep projects and university courses organized in one place.",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (showingCourses && coursesStorageError != null) {
+                Text("Course records could not be loaded or saved: " + coursesStorageError +
+                    ". Changes are disabled to protect existing data.", color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall)
+            } else if (!showingPersonal && !showingBackup && !showingBudget && !showingCourses && projectsStorageError != null) {
+                Text("Project records could not be loaded or saved: " + projectsStorageError +
+                    ". Changes are disabled to protect existing data.", color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = !showingCourses && !showingPersonal && !showingBackup && !showingBudget, onClick = { showingCourses = false; showingPersonal = false; showingBackup = false; showingBudget = false },
                     label = { Text("Projects") }, leadingIcon = { Icon(Icons.Outlined.FolderOpen, null) })
@@ -185,10 +206,10 @@ fun WorkspaceScreen() {
                                     if (course.instructor.isNotBlank()) Text(course.instructor, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     if (course.notes.isNotBlank()) Text(course.notes, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                IconButton(onClick = { editingCourse = course; showEditor = true }) {
+                                IconButton(enabled = coursesStorageError == null, onClick = { editingCourse = course; showEditor = true }) {
                                     Icon(Icons.Outlined.Edit, contentDescription = "Edit course")
                                 }
-                                IconButton(onClick = { courses.removeAll { it.id == course.id }; WorkspaceStorage.saveCourses(context, courses.toList()) }) {
+                                IconButton(enabled = coursesStorageError == null, onClick = { val before = courses.toList(); courses.removeAll { it.id == course.id }; persistCourses(before) }) {
                                     Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete course", tint = MaterialTheme.colorScheme.error)
                                 }
                             }
@@ -207,10 +228,10 @@ fun WorkspaceScreen() {
                                     Text(project.status, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
                                     if (project.description.isNotBlank()) Text(project.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                IconButton(onClick = { editingProject = project; showEditor = true }) {
+                                IconButton(enabled = projectsStorageError == null, onClick = { editingProject = project; showEditor = true }) {
                                     Icon(Icons.Outlined.Edit, contentDescription = "Edit project")
                                 }
-                                IconButton(onClick = { projects.removeAll { it.id == project.id }; WorkspaceStorage.saveProjects(context, projects.toList()) }) {
+                                IconButton(enabled = projectsStorageError == null, onClick = { val before = projects.toList(); projects.removeAll { it.id == project.id }; persistProjects(before) }) {
                                     Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete project", tint = MaterialTheme.colorScheme.error)
                                 }
                             }
@@ -224,24 +245,24 @@ fun WorkspaceScreen() {
     if (showEditor && showingCourses) {
         CourseEditorDialog(editingCourse, onDismiss = { showEditor = false }) { name, code, instructor, credits, notes ->
             val current = editingCourse
+            val beforeCourses = courses.toList()
             if (current == null) courses.add(0, AcademicCourse(UUID.randomUUID().toString(), name, code, instructor, credits, notes))
             else {
                 val index = courses.indexOfFirst { it.id == current.id }
                 if (index >= 0) courses[index] = current.copy(name = name, code = code, instructor = instructor, credits = credits, notes = notes)
             }
-            WorkspaceStorage.saveCourses(context, courses.toList())
-            showEditor = false
+            if (persistCourses(beforeCourses)) showEditor = false
         }
     } else if (showEditor) {
         ProjectEditorDialog(editingProject, onDismiss = { showEditor = false }) { name, description, status ->
             val current = editingProject
+            val beforeProjects = projects.toList()
             if (current == null) projects.add(0, DaybookProject(UUID.randomUUID().toString(), name, description, status))
             else {
                 val index = projects.indexOfFirst { it.id == current.id }
                 if (index >= 0) projects[index] = current.copy(name = name, description = description, status = status)
             }
-            WorkspaceStorage.saveProjects(context, projects.toList())
-            showEditor = false
+            if (persistProjects(beforeProjects)) showEditor = false
         }
     }
 }
