@@ -36,4 +36,26 @@ class BudgetCsvTest {
         assertTrue(csv.contains("TRANSFER,2500.00,PKR,,,Cash,Bank,,"))
         assertTrue(csv.contains("REFUND,50.00,PKR,food,Cash,,,expense-1,"))
     }
+
+    @Test
+    fun neutralizesSpreadsheetFormulaCellsWithoutChangingNumericAmounts() {
+        val transactions = listOf(
+            BudgetTransaction(
+                "formula", BudgetTransactionType.EXPENSE, 1250,
+                date = LocalDate.parse("2026-11-05"),
+                note = "  =HYPERLINK(\"https://example.invalid\",\"open\")"
+            ),
+            BudgetTransaction(
+                "negative", BudgetTransactionType.EXPENSE, -500,
+                date = LocalDate.parse("2026-11-06"),
+                note = "+SUM(1,2)"
+            )
+        )
+
+        val csv = BudgetCsv.export(transactions, emptyList(), emptyList())
+
+        assertTrue(csv.contains("\"'  =HYPERLINK(\"\"https://example.invalid\"\",\"\"open\"\")\""))
+        assertTrue(csv.contains("-5.00,PKR"))
+        assertTrue(csv.contains("'+SUM(1\,2)"))
+    }
 }
