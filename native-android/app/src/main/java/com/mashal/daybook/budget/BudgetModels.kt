@@ -57,6 +57,22 @@ data class CategoryBudget(
     }
 }
 
+data class MonthlyBudgetLimit(
+    val id: String,
+    val period: YearMonth,
+    val limitMinor: Long,
+    val rolloverEnabled: Boolean = false,
+    val openingRolloverMinor: Long = 0L,
+    val currencyCode: String = "PKR"
+) {
+    init {
+        require(id.isNotBlank() && limitMinor >= 0L && openingRolloverMinor >= 0L)
+        require(currencyCode.matches(Regex("[A-Z]{3}")))
+    }
+    fun availableMinor(netSpendingMinor: Long): Long =
+        limitMinor + if (rolloverEnabled) openingRolloverMinor else 0L - netSpendingMinor
+}
+
 enum class RecurrenceFrequency { DAILY, WEEKLY, MONTHLY, YEARLY }
 
 data class RecurringBudgetTransaction(
