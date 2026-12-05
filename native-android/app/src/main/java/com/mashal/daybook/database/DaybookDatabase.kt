@@ -35,6 +35,7 @@ data class CalendarEventEntity(
     val endsAt: Long,
     val timezone: String,
     val courseId: String? = null,
+    val reminderMinutes: Int? = null,
     val createdAt: Long,
     val updatedAt: Long
 )
