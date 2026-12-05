@@ -1,0 +1,335 @@
+package com.mashal.daybook.database
+
+import androidx.room.Dao
+import androidx.room.Database
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import androidx.room.RoomDatabase
+import androidx.room.Transaction
+import kotlinx.coroutines.flow.Flow
+
+@Entity(tableName = "tasks", indices = [Index("dueAt"), Index("projectId")])
+data class TaskEntity(
+    @PrimaryKey val id: String,
+    val title: String,
+    val description: String = "",
+    val isCompleted: Boolean = false,
+    val priority: String = "normal",
+    val dueAt: Long? = null,
+    val projectId: String? = null,
+    val createdAt: Long,
+    val updatedAt: Long
+)
+
+@Entity(tableName = "calendar_events", indices = [Index("startsAt"), Index("endsAt"), Index("courseId")])
+data class CalendarEventEntity(
+    @PrimaryKey val id: String,
+    val title: String,
+    val description: String = "",
+    val startsAt: Long,
+    val endsAt: Long,
+    val timezone: String,
+    val courseId: String? = null,
+    val createdAt: Long,
+    val updatedAt: Long
+)
+
+@Entity(tableName = "projects", indices = [Index("status")])
+data class ProjectEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val description: String = "",
+    val status: String = "active",
+    val createdAt: Long,
+    val updatedAt: Long
+)
+
+@Entity(tableName = "courses", indices = [Index("code")])
+data class CourseEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val code: String = "",
+    val instructor: String = "",
+    val createdAt: Long,
+    val updatedAt: Long
+)
+
+@Entity(tableName = "habits", indices = [Index("archived")])
+data class HabitEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val description: String = "",
+    val scheduleJson: String = "{}",
+    val archived: Boolean = false,
+    val createdAt: Long,
+    val updatedAt: Long
+)
+
+@Entity(tableName = "routines", indices = [Index("sortOrder")])
+data class RoutineEntity(
+    @PrimaryKey val id: String,
+    val title: String,
+    val timeOfDay: String = "",
+    val scheduleJson: String = "{}",
+    val sortOrder: Int = 0,
+    val createdAt: Long,
+    val updatedAt: Long
+)
+
+@Entity(tableName = "focus_sessions", indices = [Index("startedAt"), Index("projectId")])
+data class FocusSessionEntity(
+    @PrimaryKey val id: String,
+    val startedAt: Long,
+    val endedAt: Long? = null,
+    val durationSeconds: Long,
+    val note: String = "",
+    val projectId: String? = null
+)
+
+@Entity(
+    tableName = "budget_transactions",
+    foreignKeys = [
+        ForeignKey(entity = AccountEntity::class, parentColumns = ["id"], childColumns = ["accountId"], onDelete = ForeignKey.RESTRICT),
+        ForeignKey(entity = CategoryEntity::class, parentColumns = ["id"], childColumns = ["categoryId"], onDelete = ForeignKey.SET_NULL)
+    ],
+    indices = [Index("accountId"), Index("categoryId"), Index("occurredAt")]
+)
+data class BudgetTransactionEntity(
+    @PrimaryKey val id: String,
+    val accountId: String,
+    val categoryId: String? = null,
+    val amountMinor: Long,
+    val currency: String = "PKR",
+    val direction: String,
+    val note: String = "",
+    val occurredAt: Long,
+    val createdAt: Long
+)
+
+@Entity(tableName = "accounts", indices = [Index("name", unique = true)])
+data class AccountEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val openingBalanceMinor: Long = 0,
+    val currency: String = "PKR",
+    val createdAt: Long
+)
+
+@Entity(tableName = "categories", indices = [Index(value = ["name", "direction"], unique = true)])
+data class CategoryEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val direction: String,
+    val createdAt: Long
+)
+
+@Entity(tableName = "savings_goals", indices = [Index("targetDate")])
+data class SavingsGoalEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val targetAmountMinor: Long,
+    val savedAmountMinor: Long = 0,
+    val currency: String = "PKR",
+    val targetDate: Long? = null,
+    val createdAt: Long,
+    val updatedAt: Long
+)
+
+@Entity(
+    tableName = "assessments",
+    foreignKeys = [ForeignKey(entity = CourseEntity::class, parentColumns = ["id"], childColumns = ["courseId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("courseId"), Index("dueAt")]
+)
+data class AssessmentEntity(
+    @PrimaryKey val id: String,
+    val courseId: String,
+    val title: String,
+    val assessmentType: String = "other",
+    val dueAt: Long? = null,
+    val obtainedMarks: Double? = null,
+    val totalMarks: Double? = null,
+    val createdAt: Long,
+    val updatedAt: Long
+)
+
+@Entity(tableName = "academic_records", indices = [Index("courseId"), Index("recordedAt")])
+data class AcademicRecordEntity(
+    @PrimaryKey val id: String,
+    val courseId: String? = null,
+    val label: String,
+    val value: String,
+    val recordedAt: Long,
+    val metadataJson: String = "{}"
+)
+
+/** Non-destructive holding area for legacy SharedPreferences values until a typed importer validates them. */
+@Entity(tableName = "legacy_imports", indices = [Index(value = ["sourceFile", "sourceKey"], unique = true)])
+data class LegacyImportEntity(
+    @PrimaryKey val id: String,
+    val sourceFile: String,
+    val sourceKey: String,
+    val rawValueJson: String,
+    val capturedAt: Long
+)
+
+@Dao
+interface TaskDao {
+    @Query("SELECT * FROM tasks ORDER BY isCompleted, dueAt, createdAt DESC")
+    fun observeAll(): Flow<List<TaskEntity>>
+    @Query("SELECT * FROM tasks WHERE id = :id LIMIT 1")
+    suspend fun findById(id: String): TaskEntity?
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(task: TaskEntity)
+    @Query("DELETE FROM tasks WHERE id = :id")
+    suspend fun delete(id: String)
+}
+
+@Dao
+interface CalendarEventDao {
+    @Query("SELECT * FROM calendar_events WHERE startsAt < :rangeEnd AND endsAt > :rangeStart ORDER BY startsAt")
+    fun observeRange(rangeStart: Long, rangeEnd: Long): Flow<List<CalendarEventEntity>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(event: CalendarEventEntity)
+    @Query("DELETE FROM calendar_events WHERE id = :id")
+    suspend fun delete(id: String)
+}
+
+@Dao
+interface ProjectDao {
+    @Query("SELECT * FROM projects ORDER BY updatedAt DESC")
+    fun observeAll(): Flow<List<ProjectEntity>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(value: ProjectEntity)
+    @Query("DELETE FROM projects WHERE id = :id")
+    suspend fun delete(id: String)
+}
+
+@Dao
+interface CourseDao {
+    @Query("SELECT * FROM courses ORDER BY name COLLATE NOCASE")
+    fun observeAll(): Flow<List<CourseEntity>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(value: CourseEntity)
+    @Query("DELETE FROM courses WHERE id = :id")
+    suspend fun delete(id: String)
+}
+
+@Dao
+interface HabitDao {
+    @Query("SELECT * FROM habits WHERE archived = 0 ORDER BY name COLLATE NOCASE")
+    fun observeActive(): Flow<List<HabitEntity>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(value: HabitEntity)
+}
+
+@Dao
+interface RoutineDao {
+    @Query("SELECT * FROM routines ORDER BY sortOrder, title COLLATE NOCASE")
+    fun observeAll(): Flow<List<RoutineEntity>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(value: RoutineEntity)
+}
+
+@Dao
+interface FocusSessionDao {
+    @Query("SELECT * FROM focus_sessions ORDER BY startedAt DESC")
+    fun observeAll(): Flow<List<FocusSessionEntity>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(value: FocusSessionEntity)
+}
+
+@Dao
+interface BudgetTransactionDao {
+    @Query("SELECT * FROM budget_transactions ORDER BY occurredAt DESC")
+    fun observeAll(): Flow<List<BudgetTransactionEntity>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(value: BudgetTransactionEntity)
+}
+
+@Dao
+interface AccountDao {
+    @Query("SELECT * FROM accounts ORDER BY name COLLATE NOCASE")
+    fun observeAll(): Flow<List<AccountEntity>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(value: AccountEntity)
+}
+
+@Dao
+interface CategoryDao {
+    @Query("SELECT * FROM categories ORDER BY direction, name COLLATE NOCASE")
+    fun observeAll(): Flow<List<CategoryEntity>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(value: CategoryEntity)
+}
+
+@Dao
+interface SavingsGoalDao {
+    @Query("SELECT * FROM savings_goals ORDER BY targetDate")
+    fun observeAll(): Flow<List<SavingsGoalEntity>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(value: SavingsGoalEntity)
+}
+
+@Dao
+interface AssessmentDao {
+    @Query("SELECT * FROM assessments WHERE courseId = :courseId ORDER BY dueAt")
+    fun observeForCourse(courseId: String): Flow<List<AssessmentEntity>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(value: AssessmentEntity)
+}
+
+@Dao
+interface AcademicRecordDao {
+    @Query("SELECT * FROM academic_records ORDER BY recordedAt DESC")
+    fun observeAll(): Flow<List<AcademicRecordEntity>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(value: AcademicRecordEntity)
+}
+
+@Dao
+interface LegacyImportDao {
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAll(values: List<LegacyImportEntity>)
+    @Query("SELECT COUNT(*) FROM legacy_imports")
+    suspend fun count(): Int
+    @Query("SELECT * FROM legacy_imports ORDER BY sourceFile, sourceKey")
+    suspend fun all(): List<LegacyImportEntity>
+}
+
+@Database(
+    entities = [
+        TaskEntity::class, CalendarEventEntity::class, ProjectEntity::class, CourseEntity::class,
+        HabitEntity::class, RoutineEntity::class, FocusSessionEntity::class,
+        BudgetTransactionEntity::class, AccountEntity::class, CategoryEntity::class,
+        SavingsGoalEntity::class, AssessmentEntity::class, AcademicRecordEntity::class,
+        LegacyImportEntity::class
+    ],
+    version = 1,
+    exportSchema = true
+)
+abstract class DaybookDatabase : RoomDatabase() {
+    abstract fun tasks(): TaskDao
+    abstract fun events(): CalendarEventDao
+    abstract fun projects(): ProjectDao
+    abstract fun courses(): CourseDao
+    abstract fun habits(): HabitDao
+    abstract fun routines(): RoutineDao
+    abstract fun focusSessions(): FocusSessionDao
+    abstract fun transactions(): BudgetTransactionDao
+    abstract fun accounts(): AccountDao
+    abstract fun categories(): CategoryDao
+    abstract fun savingsGoals(): SavingsGoalDao
+    abstract fun assessments(): AssessmentDao
+    abstract fun academicRecords(): AcademicRecordDao
+    abstract fun legacyImports(): LegacyImportDao
+
+    @Transaction
+    open suspend fun replaceLegacySnapshot(values: List<LegacyImportEntity>) {
+        legacyImports().insertAll(values)
+    }
+}
