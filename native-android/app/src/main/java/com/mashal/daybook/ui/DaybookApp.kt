@@ -59,6 +59,7 @@ import com.mashal.daybook.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.navigation.compose.currentBackStackEntryAsState
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
