@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.CalendarMonth
@@ -64,78 +65,136 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import com.mashal.daybook.ui.theme.DaybookTheme
 
-private enum class DaybookTab(val label: String) {
-    Home("Home"),
-    Planner("Planner"),
-    Tasks("Tasks"),
-    Workspace("Work"),
-    Insights("Insights")
-}
+private data class PrimaryDestination(val route: String, val label: String, val icon: ImageVector)
+
+private val primaryDestinations = listOf(
+    PrimaryDestination("home", "Home", Icons.Outlined.Home),
+    PrimaryDestination("explore", "Explore", Icons.Outlined.CalendarMonth),
+    PrimaryDestination("add", "Add", Icons.Outlined.Add),
+    PrimaryDestination("stats", "Stats", Icons.Outlined.Insights),
+    PrimaryDestination("profile", "Profile", Icons.Outlined.Person)
+)
 
 @Composable
 fun DaybookApp() {
-    var selectedTab by remember { mutableStateOf(DaybookTab.Home) }
+    val navController = androidx.navigation.compose.rememberNavController()
+    val currentEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = currentEntry?.destination?.route ?: "home"
     val systemDarkTheme = isSystemInDarkTheme()
     val appContext = LocalContext.current
     val profilePreferences = remember { appContext.getSharedPreferences("daybook_profile_v1", android.content.Context.MODE_PRIVATE) }
     var darkTheme by remember { mutableStateOf(profilePreferences.getBoolean("dark_theme", systemDarkTheme)) }
 
     DaybookTheme(darkTheme = darkTheme) {
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = {
-            NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surface,
-                tonalElevation = 0.dp
-            ) {
-                DaybookTab.entries.forEach { tab ->
-                    NavigationBarItem(
-                        selected = selectedTab == tab,
-                        onClick = { selectedTab = tab },
-                        icon = {
-                            Icon(
-                                imageVector = tab.icon(),
-                                contentDescription = tab.label
-                            )
-                        },
-                        label = { Text(tab.label) }
-                    )
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            bottomBar = {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
+                    primaryDestinations.forEach { destination ->
+                        NavigationBarItem(
+                            selected = currentRoute == destination.route,
+                            onClick = {
+                                navController.navigate(destination.route) {
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = { Icon(destination.icon, contentDescription = destination.label) },
+                            label = { Text(destination.label) }
+                        )
+                    }
                 }
             }
-        }
-    ) { contentPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(contentPadding)
-        ) {
-            when (selectedTab) {
-                DaybookTab.Home -> HomeScreen(
-                    darkTheme = darkTheme,
-                    onToggleTheme = {
-                        darkTheme = !darkTheme
-                        profilePreferences.edit().putBoolean("dark_theme", darkTheme).apply()
-                    },
-                    onOpenPlanner = { selectedTab = DaybookTab.Planner },
-                    onOpenTasks = { selectedTab = DaybookTab.Tasks },
-                    onOpenWorkspace = { selectedTab = DaybookTab.Workspace }
-                )
-                DaybookTab.Planner -> PlannerScreen()
-                DaybookTab.Tasks -> TasksScreen()
-                DaybookTab.Workspace -> WorkspaceScreen()
-                DaybookTab.Insights -> InsightsScreen()
+        ) { contentPadding ->
+            androidx.navigation.compose.NavHost(
+                navController = navController,
+                startDestination = "home",
+                modifier = Modifier.fillMaxSize().padding(contentPadding)
+            ) {
+                androidx.navigation.compose.composable("home") {
+                    HomeScreen(
+                        darkTheme = darkTheme,
+                        onToggleTheme = {
+                            darkTheme = !darkTheme
+                            profilePreferences.edit().putBoolean("dark_theme", darkTheme).apply()
+                        },
+                        onOpenPlanner = { navController.navigate("planner") },
+                        onOpenTasks = { navController.navigate("tasks") },
+                        onOpenWorkspace = { navController.navigate("profile") }
+                    )
+                }
+                androidx.navigation.compose.composable("explore") {
+                    ExploreScreen(
+                        onPlanner = { navController.navigate("planner") },
+                        onTasks = { navController.navigate("tasks") },
+                        onWork = { navController.navigate("profile") }
+                    )
+                }
+                androidx.navigation.compose.composable("add") {
+                    AddScreen(
+                        onTask = { navController.navigate("tasks") },
+                        onEvent = { navController.navigate("planner") },
+                        onWork = { navController.navigate("profile") }
+                    )
+                }
+                androidx.navigation.compose.composable("stats") { InsightsScreen() }
+                androidx.navigation.compose.composable("profile") { WorkspaceScreen() }
+                androidx.navigation.compose.composable("planner") { PlannerScreen() }
+                androidx.navigation.compose.composable("tasks") { TasksScreen() }
             }
         }
-    }
     }
 }
 
-private fun DaybookTab.icon(): ImageVector = when (this) {
-    DaybookTab.Home -> Icons.Outlined.Home
-    DaybookTab.Planner -> Icons.Outlined.CalendarMonth
-    DaybookTab.Tasks -> Icons.Outlined.TaskAlt
-    DaybookTab.Workspace -> Icons.Outlined.FolderOpen
-    DaybookTab.Insights -> Icons.Outlined.Insights
+@Composable
+private fun ExploreScreen(onPlanner: () -> Unit, onTasks: () -> Unit, onWork: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text("Explore", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text("Your tools for planning, tasks and personal work.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        listOf(
+            Triple("Planner", "Calendar, weekly schedule and events", Icons.Outlined.CalendarMonth),
+            Triple("Tasks", "Capture priorities and track completion", Icons.Outlined.TaskAlt),
+            Triple("Work", "Projects, courses, budget and personal systems", Icons.Outlined.FolderOpen)
+        ).forEach { item ->
+            Card(
+                onClick = when (item.first) { "Planner" -> onPlanner; "Tasks" -> onTasks; else -> onWork },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Icon(item.third, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(item.first, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(item.second, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddScreen(onTask: () -> Unit, onEvent: () -> Unit, onWork: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text("Create", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text("Choose what you want to add. Your records remain on this device.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Button(onClick = onTask, modifier = Modifier.fillMaxWidth()) { Text("Add a task") }
+        Button(onClick = onEvent, modifier = Modifier.fillMaxWidth()) { Text("Add a calendar event") }
+        androidx.compose.material3.OutlinedButton(onClick = onWork, modifier = Modifier.fillMaxWidth()) {
+            Text("Open projects, courses and budget")
+        }
+    }
 }
 
 @Composable
