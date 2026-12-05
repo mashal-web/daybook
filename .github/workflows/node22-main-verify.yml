@@ -6,6 +6,10 @@ on:
       - main
     paths:
       - "package.json"
+      - "index.html"
+      - "*.css"
+      - "sw.js"
+      - "manifest.webmanifest"
       - "scripts/**"
       - ".github/workflows/node22-main-verify.yml"
       - "app.js"
