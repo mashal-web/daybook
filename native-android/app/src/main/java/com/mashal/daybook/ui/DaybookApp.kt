@@ -60,6 +60,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.composable
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -112,7 +113,7 @@ fun DaybookApp() {
                 startDestination = "home",
                 modifier = Modifier.fillMaxSize().padding(contentPadding)
             ) {
-                androidx.navigation.compose.composable("home") {
+                composable("home") {
                     HomeScreen(
                         darkTheme = darkTheme,
                         onToggleTheme = {
@@ -124,24 +125,24 @@ fun DaybookApp() {
                         onOpenWorkspace = { navController.navigate("profile") }
                     )
                 }
-                androidx.navigation.compose.composable("explore") {
+                composable("explore") {
                     ExploreScreen(
                         onPlanner = { navController.navigate("planner") },
                         onTasks = { navController.navigate("tasks") },
                         onWork = { navController.navigate("profile") }
                     )
                 }
-                androidx.navigation.compose.composable("add") {
+                composable("add") {
                     AddScreen(
                         onTask = { navController.navigate("tasks") },
                         onEvent = { navController.navigate("planner") },
                         onWork = { navController.navigate("profile") }
                     )
                 }
-                androidx.navigation.compose.composable("stats") { InsightsScreen() }
-                androidx.navigation.compose.composable("profile") { WorkspaceScreen() }
-                androidx.navigation.compose.composable("planner") { PlannerScreen() }
-                androidx.navigation.compose.composable("tasks") { TasksScreen() }
+                composable("stats") { InsightsScreen() }
+                composable("profile") { WorkspaceScreen() }
+                composable("planner") { PlannerScreen() }
+                composable("tasks") { TasksScreen() }
             }
         }
     }
