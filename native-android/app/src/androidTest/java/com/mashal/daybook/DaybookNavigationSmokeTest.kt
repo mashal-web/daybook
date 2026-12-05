@@ -88,6 +88,7 @@ class DaybookNavigationSmokeTest {
         compose.onNodeWithText(taskTitle).assertIsDisplayed()
 
         compose.activityRule.scenario.recreate()
+        compose.onNode(hasText("Explore") and hasClickAction()).performClick()
         compose.onNode(hasText("Tasks") and hasClickAction()).performClick()
         compose.onNodeWithText(taskTitle).assertIsDisplayed()
 
@@ -100,6 +101,7 @@ class DaybookNavigationSmokeTest {
         compose.onNodeWithText(eventTitle).assertIsDisplayed()
 
         compose.activityRule.scenario.recreate()
+        compose.onNode(hasText("Explore") and hasClickAction()).performClick()
         compose.onNode(hasText("Planner") and hasClickAction()).performClick()
         compose.onNodeWithText(eventTitle).assertIsDisplayed()
     }
