@@ -34,6 +34,7 @@ data class CalendarEventEntity(
     val endsAt: Long,
     val timezone: String,
     val courseId: String? = null,
+    val reminderMinutes: Int? = null,
     val createdAt: Long,
     val updatedAt: Long
 )
@@ -184,6 +185,8 @@ interface TaskDao {
     suspend fun findById(id: String): TaskEntity?
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(task: TaskEntity)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertLegacy(values: List<TaskEntity>)
     @Query("DELETE FROM tasks WHERE id = :id")
     suspend fun delete(id: String)
 }
@@ -194,6 +197,8 @@ interface CalendarEventDao {
     fun observeRange(rangeStart: Long, rangeEnd: Long): Flow<List<CalendarEventEntity>>
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(event: CalendarEventEntity)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertLegacy(values: List<CalendarEventEntity>)
     @Query("DELETE FROM calendar_events WHERE id = :id")
     suspend fun delete(id: String)
 }
