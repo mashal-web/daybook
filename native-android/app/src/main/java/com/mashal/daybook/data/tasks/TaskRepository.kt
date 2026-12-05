@@ -3,6 +3,7 @@ package com.mashal.daybook.data.tasks
 import com.mashal.daybook.database.TaskDao
 import com.mashal.daybook.database.TaskEntity
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 data class Task(
     val id: String,
@@ -21,9 +22,7 @@ interface TaskRepository {
 
 class RoomTaskRepository(private val dao: TaskDao) : TaskRepository {
     override fun observeTasks(): Flow<List<Task>> =
-        dao.observeAll().let { source ->
-            kotlinx.coroutines.flow.map(source) { rows -> rows.map(TaskEntity::toDomain) }
-        }
+        dao.observeAll().map { rows -> rows.map(TaskEntity::toDomain) }
 
     override suspend fun save(task: Task) {
         val now = System.currentTimeMillis()

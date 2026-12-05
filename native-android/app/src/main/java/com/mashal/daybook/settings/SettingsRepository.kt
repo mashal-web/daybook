@@ -19,7 +19,6 @@ class SettingsRepository(private val context: Context) {
 
     val darkTheme: Flow<Boolean?> = context.daybookDataStore.data.map { it[Keys.darkTheme] }
     val displayName: Flow<String> = context.daybookDataStore.data.map { it[Keys.displayName].orEmpty() }
-    val migrationVersion: Flow<String?> = context.daybookDataStore.data.map { it[Keys.migrationVersion] }
 
     suspend fun setDarkTheme(enabled: Boolean) {
         context.daybookDataStore.edit { it[Keys.darkTheme] = enabled }

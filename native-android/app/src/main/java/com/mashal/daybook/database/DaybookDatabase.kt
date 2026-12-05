@@ -10,7 +10,6 @@ import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
-import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "tasks", indices = [Index("dueAt"), Index("projectId")])
@@ -328,8 +327,4 @@ abstract class DaybookDatabase : RoomDatabase() {
     abstract fun academicRecords(): AcademicRecordDao
     abstract fun legacyImports(): LegacyImportDao
 
-    @Transaction
-    open suspend fun replaceLegacySnapshot(values: List<LegacyImportEntity>) {
-        legacyImports().insertAll(values)
-    }
 }
