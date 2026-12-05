@@ -14,6 +14,7 @@ on:
       - "upgrade.js"
       - "mobile-app.css"
       - "design-system.css"
+      - "aurora-reference.css"
       - "study-planner.css"
       - "native.js"
       - "package.json"
@@ -72,7 +73,7 @@ jobs:
         run: npm run build
       - name: Verify packaged app files
         run: |
-          for file in index.html app.js native.js styles.css timetable-theme.css upgrade.css upgrade.js mobile-app.css design-system.css study-planner.css planning.css prayer-times.js flexible-activities.js manifest.webmanifest privacy-policy.html sw.js icon-192.png icon-512.png; do
+          for file in index.html app.js native.js styles.css aurora-reference.css timetable-theme.css upgrade.css upgrade.js mobile-app.css design-system.css study-planner.css planning.css prayer-times.js flexible-activities.js manifest.webmanifest privacy-policy.html sw.js icon-192.png icon-512.png; do
             test -s "www/$file" || { echo "Missing packaged asset: $file"; exit 1; }
           done
       - name: Add Android platform
