@@ -33,26 +33,26 @@ private val DaybookLightColors = lightColorScheme(
 )
 
 private val DaybookDarkColors = darkColorScheme(
-    primary = Color(0xFFB8AEFF),
-    onPrimary = Color(0xFF2C236F),
-    primaryContainer = Color(0xFF40378B),
-    onPrimaryContainer = Color(0xFFE9E5FF),
-    secondary = Color(0xFF76D7C8),
-    onSecondary = Color(0xFF003B35),
-    secondaryContainer = Color(0xFF145B53),
-    onSecondaryContainer = Color(0xFFB8F2E9),
-    tertiary = Color(0xFFFFB18D),
-    onTertiary = Color(0xFF54230C),
-    tertiaryContainer = Color(0xFF713D25),
-    onTertiaryContainer = Color(0xFFFFDBCA),
-    background = Color(0xFF12111A),
-    onBackground = Color(0xFFF1EFF8),
-    surface = Color(0xFF1C1A26),
-    onSurface = Color(0xFFF1EFF8),
-    surfaceVariant = Color(0xFF292635),
-    onSurfaceVariant = Color(0xFFC3BECE),
-    outline = Color(0xFF494557),
-    outlineVariant = Color(0xFF393544)
+    primary = Color(0xFFC65BFF),
+    onPrimary = Color(0xFF25083D),
+    primaryContainer = Color(0xFF542078),
+    onPrimaryContainer = Color(0xFFF5DFFF),
+    secondary = Color(0xFF8E7BFF),
+    onSecondary = Color(0xFF160D3A),
+    secondaryContainer = Color(0xFF30205F),
+    onSecondaryContainer = Color(0xFFE5DDFF),
+    tertiary = Color(0xFF4E91FF),
+    onTertiary = Color(0xFF071B3D),
+    tertiaryContainer = Color(0xFF183B78),
+    onTertiaryContainer = Color(0xFFDCE8FF),
+    background = Color(0xFF050611),
+    onBackground = Color(0xFFF5F2FF),
+    surface = Color(0xFF0D1022),
+    onSurface = Color(0xFFF5F2FF),
+    surfaceVariant = Color(0xFF191D39),
+    onSurfaceVariant = Color(0xFFAAA5C4),
+    outline = Color(0xFF51456F),
+    outlineVariant = Color(0xFF302846)
 )
 
 private val DaybookShapes = Shapes(
