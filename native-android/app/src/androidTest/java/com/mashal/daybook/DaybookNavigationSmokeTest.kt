@@ -26,15 +26,18 @@ class DaybookNavigationSmokeTest {
     fun homeAndPrimaryDestinationsRender() {
         compose.onNodeWithText("DAYBOOK  /  YOUR PERSONAL WORKSPACE").assertIsDisplayed()
 
+        compose.onNode(hasText("Explore") and hasClickAction()).performClick()
         compose.onNode(hasText("Planner") and hasClickAction()).performClick()
         compose.onNodeWithText("Your schedule stays on this device and works offline.").assertIsDisplayed()
 
+        compose.onNode(hasText("Explore") and hasClickAction()).performClick()
         compose.onNode(hasText("Tasks") and hasClickAction()).performClick()
         compose.onNodeWithText("remaining", substring = true).assertIsDisplayed()
     }
 
     @Test
     fun budgetWorkspaceShowsCoreManagementSections() {
+        compose.onNode(hasText("Explore") and hasClickAction()).performClick()
         compose.onNode(hasText("Work") and hasClickAction()).performClick()
         compose.onNodeWithTag("workspace-tabs").performTouchInput { swipeLeft() }
         compose.onNodeWithText("Budget").performClick()
