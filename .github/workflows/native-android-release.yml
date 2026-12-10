@@ -67,7 +67,7 @@ jobs:
           name = os.environ["VERSION_NAME"]
           if not code.isdigit() or int(code) < 1:
               raise SystemExit("versionCode must be a positive integer")
-          if not re.fullmatch(r"[0-9]+(?:\\.[0-9]+){1,2}(?:[-+][A-Za-z0-9.-]+)?", name):
+          if not re.fullmatch(r"[0-9]+(?:\.[0-9]+){1,2}(?:[-+][A-Za-z0-9.-]+)?", name):
               raise SystemExit("versionName must look like 1.0.0")
           PY
 
