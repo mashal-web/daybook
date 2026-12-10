@@ -11,6 +11,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "tasks", indices = [Index("dueAt"), Index("projectId")])
@@ -267,7 +268,7 @@ interface TaskDao {
     fun observeAll(): Flow<List<TaskEntity>>
     @Query("SELECT * FROM tasks WHERE id = :id LIMIT 1")
     suspend fun findById(id: String): TaskEntity?
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsert(task: TaskEntity)
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertLegacy(values: List<TaskEntity>)

@@ -9,7 +9,7 @@ The native Android manifest does not request the INTERNET permission. No analyti
 - Notifications: requested at runtime on Android 13 and later. Notifications are suppressed if permission or system notification access is denied.
 - Receive boot completed: used to rebuild local reminders after restart.
 - No exact-alarm permission, contacts, microphone, camera, SMS, call log or broad storage permission is requested.
-- Prayer times can use a manually selected city; precise device location is not requested by the native manifest.
+- Prayer times can use a manually selected city. Approximate location is requested only when the user explicitly chooses device-based prayer location; precise location is not requested.
 
 ## Backups and sharing
 Android automatic backup is disabled. A backup is created only when the user chooses Export and selects a destination in Android's document picker. Backup files may contain personal tasks, schedules, focus records, academic information, wellbeing notes, budget records and settings; keep exported files private.

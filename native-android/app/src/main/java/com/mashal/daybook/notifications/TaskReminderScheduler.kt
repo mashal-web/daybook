@@ -25,6 +25,17 @@ import java.util.UUID
 object TaskReminderScheduler {
     private const val PREFS = "daybook_task_reminders"
     private const val IDS = "scheduled_ids"
+    private const val FIRED_DATE = "fired_date"
+    private const val FIRED_IDS = "fired_ids"
+
+    fun markFired(context: Context, taskId: String) {
+        val today = LocalDate.now().toString()
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val previous = if (prefs.getString(FIRED_DATE, null) == today)
+            prefs.getStringSet(FIRED_IDS, emptySet()).orEmpty() else emptySet()
+        prefs.edit().putString(FIRED_DATE, today).putStringSet(FIRED_IDS, previous + taskId).apply()
+        prefs.edit().putStringSet(IDS, ids(context).apply { remove(taskId) }).apply()
+    }
 
     private fun ids(context: Context): MutableSet<String> =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -49,13 +60,16 @@ object TaskReminderScheduler {
         ids(context).toList().forEach { cancel(context, it) }
         val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val scheduled = mutableSetOf<String>()
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val fired = if (prefs.getString(FIRED_DATE, null) == today.toString())
+            prefs.getStringSet(FIRED_IDS, emptySet()).orEmpty() else emptySet()
         if (DaybookNotifications.isEnabled(context, DaybookNotifications.CHANNEL_TASKS)) {
             val zone = ZoneId.systemDefault()
             val today = LocalDate.now(zone)
             val now = System.currentTimeMillis()
             tasks.filter { !it.isCompleted && it.dueAt != null }.forEach { task ->
                 val dueDate = Instant.ofEpochMilli(task.dueAt!!).atZone(zone).toLocalDate()
-                if (dueDate >= today) {
+                if (dueDate >= today && !(dueDate == today && task.id in fired)) {
                     val nineAm = dueDate.atTime(9, 0).atZone(zone).toInstant().toEpochMilli()
                     val triggerAt = if (dueDate == today && nineAm <= now) now + 60_000L else nineAm
                     val intent = Intent(context, TaskReminderReceiver::class.java)
@@ -80,6 +94,7 @@ object TaskReminderScheduler {
 class TaskReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val taskId = intent.getStringExtra("task_id") ?: return
+        TaskReminderScheduler.markFired(context, taskId)
         if (!DaybookNotifications.isEnabled(context, DaybookNotifications.CHANNEL_TASKS) ||
             !DaybookNotifications.canPost(context)) return
         DaybookNotifications.createChannels(context)

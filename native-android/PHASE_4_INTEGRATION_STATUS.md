@@ -4,7 +4,7 @@
 
 - Native notification channels for task, timetable, prayer and focus categories.
 - User-controlled notification preferences with Android 13+ runtime permission request handling. Notifications are safely suppressed when permission or app-level notification access is denied.
-- Task due-date, calendar and prayer reminders using idle-aware, inexact AlarmManager scheduling. Date-only task reminders default to 9:00 AM local time; reminders can be delayed by Doze and OEM battery policy.
+- Task due-date, calendar and prayer reminders using idle-aware, inexact AlarmManager scheduling. Date-only task reminders default to 9:00 AM local time and fire at most once per task per local date; reminders can be delayed by Doze and OEM battery policy.
 - Task notification actions: open the task or mark it complete. Completion is written to Room and task completion history.
 - WorkManager reconciliation for reminder rescheduling and widget refresh. WorkManager is used for deferrable work; AlarmManager is used for time-sensitive reminders.
 - Five separate Jetpack Glance home-screen widgets: today's tasks, today's timetable, next prayer, focus summary and daily progress. They read Room, local planner storage and the saved prayer calculation settings.

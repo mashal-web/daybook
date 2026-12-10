@@ -31,6 +31,8 @@ class DaybookNavigationSmokeTest {
         compose.onNodeWithText("Your schedule stays on this device and works offline.").assertIsDisplayed()
 
         compose.onNode(hasText("Explore") and hasClickAction()).performClick()
+        compose.onNodeWithTag("explore-list").performScrollToNode(hasText("Productivity"))
+        compose.onNodeWithTag("explore-list").performScrollToNode(hasText("Productivity"))
         compose.onNode(hasText("Productivity") and hasClickAction()).performClick()
         compose.onNodeWithText("remaining", substring = true).assertIsDisplayed()
     }
@@ -80,6 +82,7 @@ class DaybookNavigationSmokeTest {
     fun taskAndPlannerRecordsSurviveActivityRecreation() {
         val taskTitle = "Persistence task 8472"
         compose.onNode(hasText("Explore") and hasClickAction()).performClick()
+        compose.onNodeWithTag("explore-list").performScrollToNode(hasText("Productivity"))
         compose.onNode(hasText("Productivity") and hasClickAction()).performClick()
         compose.onNodeWithContentDescription("Add task").performClick()
         compose.onNodeWithText("Task title").performTextInput(taskTitle)
@@ -88,6 +91,7 @@ class DaybookNavigationSmokeTest {
 
         compose.activityRule.scenario.recreate()
         compose.onNode(hasText("Explore") and hasClickAction()).performClick()
+        compose.onNodeWithTag("explore-list").performScrollToNode(hasText("Productivity"))
         compose.onNode(hasText("Productivity") and hasClickAction()).performClick()
         compose.onNodeWithText(taskTitle).assertIsDisplayed()
 
@@ -108,6 +112,7 @@ class DaybookNavigationSmokeTest {
     @Test
     fun addHubOpensFocusSession() {
         compose.onNode(hasText("Add") and hasClickAction()).performClick()
+        compose.onNodeWithTag("add-hub-list").performScrollToNode(hasText("Focus session"))
         compose.onNodeWithText("Focus session").assertIsDisplayed()
         compose.onNodeWithText("Focus session").performClick()
         compose.onNodeWithText("FOCUS SESSION").assertIsDisplayed()

@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -91,7 +92,6 @@ fun DaybookApp() {
             "task", "task-reminder" -> nav.navigate("tasks")
             "calendar-reminder" -> nav.navigate("planner")
             "focus" -> nav.navigate("focus")
-            "prayer" -> nav.navigate("personal/prayer")
             "prayer" -> nav.navigate("personal/prayer")
         }
     }
@@ -453,7 +453,7 @@ private fun ExploreHub(onPlanner: () -> Unit, onTasks: () -> Unit, onFocus: () -
         HubItem("Focus sessions", "Work in a dedicated distraction-free block", Icons.Outlined.Timer, VioletBright, onFocus),
         HubItem("Personal development", "Build habits and routines", Icons.Outlined.SelfImprovement, Color(0xFF8FC7FF), onPersonal)
     )
-    LazyColumn(Modifier.fillMaxSize().background(Ink), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+    LazyColumn(Modifier.fillMaxSize().background(Ink).testTag("explore-list"), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
         item { ScreenHeading("Explore", "Tools and ideas for a more intentional day.") }
         items(entries) { HubCard(it) }
     }
@@ -471,7 +471,7 @@ private fun AddHub(onTask: () -> Unit, onEvent: () -> Unit, onHabit: () -> Unit,
         HubItem("Income", "Record money coming in", Icons.Outlined.ArrowUpward, Mint, onIncome),
         HubItem("Focus session", "Start a dedicated work session", Icons.Outlined.Timer, VioletBright, onFocus)
     )
-    LazyColumn(Modifier.fillMaxSize().background(Ink), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(Modifier.fillMaxSize().background(Ink).testTag("add-hub-list"), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { ScreenHeading("Add to Daybook", "Choose a record to create.") }
         items(entries) { HubCard(it) }
     }

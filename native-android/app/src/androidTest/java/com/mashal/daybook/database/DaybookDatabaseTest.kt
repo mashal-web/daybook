@@ -117,7 +117,7 @@ class DaybookDatabaseTest {
         assertEquals(1, database.wellbeing().observeAll().first().size)
 
         val water = RoomWaterRepository(database.waterIntake())
-        assertEquals(750, water.add(date, 250))
+        assertEquals(250, water.add(date, 250))
         assertEquals(750, water.add(date, 500))
     }
 
