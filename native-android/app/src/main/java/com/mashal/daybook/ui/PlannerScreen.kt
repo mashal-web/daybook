@@ -42,6 +42,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 import java.util.UUID
+import com.mashal.daybook.notifications.DaybookIntegration
 
 private enum class CalendarViewMode { MONTH, WEEK, DAY }
 
@@ -210,7 +211,20 @@ fun PlannerScreen() {
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("Agenda", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                TextButton(onClick = { selectedDate = LocalDate.now(); visibleMonth = YearMonth.now() }) { Text("Today") }
+                Row {
+                    TextButton(onClick = {
+                        val shareText = selectedEvents.joinToString("\n") { event ->
+                            val time = if (event.startTime.isBlank()) "All day" else event.startTime
+                            "$time — ${event.title}"
+                        }
+                        if (shareText.isNotBlank()) runCatching {
+                            context.startActivity(Intent.createChooser(
+                                DaybookIntegration.shareTextIntent("Daybook agenda", shareText), "Share agenda"
+                            ))
+                        }
+                    }) { Text("Share") }
+                    TextButton(onClick = { selectedDate = LocalDate.now(); visibleMonth = YearMonth.now() }) { Text("Today") }
+                }
             }
             if (selectedEvents.isEmpty()) {
                 Column(Modifier.fillMaxWidth().weight(1f), horizontalAlignment = Alignment.CenterHorizontally,
@@ -284,6 +298,7 @@ fun PlannerScreen() {
                     if (persist()) {
                         selectedDate = LocalDate.parse(date); visibleMonth = YearMonth.from(selectedDate); showEditor = false
                         events.firstOrNull { it.id == (current?.id ?: events.lastOrNull()?.id) }?.let { CalendarReminderScheduler.schedule(context, it) }
+                        DaybookIntegration.requestReconciliation(context)
                     } else { events.clear(); events.addAll(old) }
                 }
             })

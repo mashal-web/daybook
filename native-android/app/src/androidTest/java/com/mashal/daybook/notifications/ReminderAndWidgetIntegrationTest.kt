@@ -6,8 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import com.mashal.daybook.database.TaskEntity
-import com.mashal.daybook.widgets.DaybookHomeWidget
-import androidx.glance.appwidget.updateAll
+
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -35,6 +34,6 @@ class ReminderAndWidgetIntegrationTest {
     @Test
     fun glanceWidgetRefreshRequestDoesNotCrashWhenNoWidgetIsPinned() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        DaybookHomeWidget().updateAll(context)
+        DaybookIntegration.refreshWidgets(context)
     }
 }

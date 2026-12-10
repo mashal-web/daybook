@@ -14,8 +14,8 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.compose.ui.graphics.Color
 import androidx.glance.unit.ColorProvider
-import androidx.glance.unit.dp
-import androidx.glance.unit.sp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.mashal.daybook.DaybookApplication
 import com.mashal.daybook.MainActivity
 import com.mashal.daybook.prayer.PrayerCalculator

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <application
         android:name=".DaybookApplication"
@@ -14,7 +13,24 @@
         <receiver android:name=".prayer.PrayerAlarmReceiver" android:exported="false" />
         <receiver android:name=".notifications.DismissNotificationReceiver" android:exported="false" />
         <receiver android:name=".notifications.TaskReminderReceiver" android:exported="false" />
-        <receiver android:name=".widgets.DaybookHomeWidgetReceiver" android:exported="true" android:label="Daybook">
+        <receiver android:name=".notifications.CompleteTaskFromNotificationReceiver" android:exported="false" />
+        <receiver android:name=".widgets.TasksWidgetReceiver" android:exported="true" android:label="Daybook Tasks">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/daybook_widget_info" />
+        </receiver>
+        <receiver android:name=".widgets.TimetableWidgetReceiver" android:exported="true" android:label="Daybook Timetable">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/daybook_widget_info" />
+        </receiver>
+        <receiver android:name=".widgets.PrayerWidgetReceiver" android:exported="true" android:label="Daybook Prayer">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/daybook_widget_info" />
+        </receiver>
+        <receiver android:name=".widgets.FocusWidgetReceiver" android:exported="true" android:label="Daybook Focus">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/daybook_widget_info" />
+        </receiver>
+        <receiver android:name=".widgets.ProgressWidgetReceiver" android:exported="true" android:label="Daybook Progress">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/daybook_widget_info" />
         </receiver>
@@ -61,6 +77,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="daybook" android:host="focus" />
+                <data android:scheme="daybook" android:host="prayer" />
             </intent-filter>
         </activity>
     </application>

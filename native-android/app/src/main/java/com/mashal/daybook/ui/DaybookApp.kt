@@ -91,6 +91,7 @@ fun DaybookApp() {
             "task", "task-reminder" -> nav.navigate("tasks")
             "calendar-reminder" -> nav.navigate("planner")
             "focus" -> nav.navigate("focus")
+            "prayer" -> nav.navigate("personal/prayer")
         }
     }
 
@@ -195,13 +196,11 @@ private fun HomeDashboard(
     val profile = remember { context.getSharedPreferences("daybook_profile_v1", Context.MODE_PRIVATE) }
     val data = remember { context.getSharedPreferences("daybook_local_data", Context.MODE_PRIVATE) }
     var displayName by remember { mutableStateOf(profile.getString("display_name", "").orEmpty()) }
-    val tasks by produceState(initialValue = emptyList<Pair<String, Boolean>>()) {
-        val db = (context.applicationContext as DaybookApplication).container.database
-        db.tasks().observeAll().collect { rows -> value = rows.map { it.title to it.isCompleted } }
-    }
+    var tasks by remember { mutableStateOf(loadTaskSnapshot(context)) }
     var events by remember { mutableStateOf(loadEventSnapshot(context)) }
     DisposableEffect(data, profile) {
         val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == "tasks_v1") tasks = loadTaskSnapshot(context)
             if (key == "planner_events_v1") events = loadEventSnapshot(context)
             if (key == "display_name") displayName = profile.getString("display_name", "").orEmpty()
         }
@@ -497,14 +496,12 @@ private fun HubCard(item: HubItem) {
 @Composable
 private fun StatsScreen(onBudget: () -> Unit, onTasks: () -> Unit) {
     val context = LocalContext.current
-    val tasks by produceState(initialValue = emptyList<Pair<String, Boolean>>()) {
-        val db = (context.applicationContext as DaybookApplication).container.database
-        db.tasks().observeAll().collect { rows -> value = rows.map { it.title to it.isCompleted } }
-    }
+    var tasks by remember { mutableStateOf(loadTaskSnapshot(context)) }
     var events by remember { mutableStateOf(loadEventSnapshot(context)) }
     val data = remember { context.getSharedPreferences("daybook_local_data", Context.MODE_PRIVATE) }
     DisposableEffect(data) {
         val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == "tasks_v1") tasks = loadTaskSnapshot(context)
             if (key == "planner_events_v1") events = loadEventSnapshot(context)
         }
         data.registerOnSharedPreferenceChangeListener(listener)

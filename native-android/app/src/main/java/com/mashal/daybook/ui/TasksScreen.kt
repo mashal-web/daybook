@@ -47,7 +47,7 @@ import com.mashal.daybook.data.tasks.Task
 import com.mashal.daybook.notifications.DaybookIntegration
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.hapticfeedback.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalHapticFeedback
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
