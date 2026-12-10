@@ -19,7 +19,7 @@ Native Android application built with Kotlin, Jetpack Compose and Material 3.
 - Work: project tracking, academic courses, habits, daily routines, focus timer, wellbeing check-in, automatic prayer timetable and backup/assistant information.
 - Insights: local activity summary.
 
-All current user records are stored locally using Android SharedPreferences. This is a lightweight first implementation; migration to a more robust database is a future hardening task.
+Native storage is offline-first. Room stores structured records for database-backed features; DataStore and SharedPreferences remain in use for settings and compatibility with older Daybook data. Some dashboard views still read legacy preference snapshots, so the data-source consolidation described in the Phase 5 QA report remains unfinished.
 
 ## Backup and restore
 
@@ -50,8 +50,10 @@ The AI provider is not connected. The screen documents the approval-first policy
 From this directory:
 
 ```bash
-gradle :app:assembleDebug :app:assembleAndroidTest
+gradle :app:testDebugUnitTest :app:assembleDebug :app:assembleAndroidTest
 ```
+
+The application ID is `com.mashal.daybook`, with minimum Android 8.0 (API 26) and target/compile API 36. The default release version is `1.0.0` (version code `1`); override it with `-PdaybookVersionCode=...` and `-PdaybookVersionName=...`.
 
 Run the Compose navigation smoke test on a connected Android device or emulator:
 
@@ -81,3 +83,10 @@ A debug APK is for testing, not a signed production release.
 ## Dependency policy
 
 Keep dependencies minimal. Add libraries only when production code uses them. Avoid duplicate UI frameworks, unused navigation/state packages and legacy web/Capacitor dependencies.
+
+
+## Production release
+
+See [Release checklist](RELEASE_CHECKLIST.md) and [Play Store listing draft](PLAY_STORE_LISTING.md). The release variant enables R8 minification and resource shrinking. Signing is optional for local/CI packaging and is configured only through the `DAYBOOK_UPLOAD_*` environment variables; never commit the upload keystore or passwords. Without all signing values, the workflow intentionally produces unsigned release outputs.
+
+The public privacy policy is https://mashal-web.github.io/daybook/privacy-policy.html. It distinguishes the native Android app from the website/PWA.
