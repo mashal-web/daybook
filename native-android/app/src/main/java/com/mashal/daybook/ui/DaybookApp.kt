@@ -453,7 +453,7 @@ private fun ExploreHub(onPlanner: () -> Unit, onTasks: () -> Unit, onFocus: () -
 @Composable
 private fun AddHub(onTask: () -> Unit, onEvent: () -> Unit, onHabit: () -> Unit, onRoutine: () -> Unit,
     onExpense: () -> Unit, onIncome: () -> Unit, onFocus: () -> Unit) {
-    val items = listOf(
+    val entries = listOf(
         HubItem("Task", "Capture something you need to do", Icons.Outlined.Checklist, VioletBright, onTask),
         HubItem("Event", "Add a class, appointment or calendar item", Icons.Outlined.Event, Mint, onEvent),
         HubItem("Habit", "Create a habit to track consistently", Icons.Outlined.Repeat, Coral, onHabit),
@@ -464,7 +464,7 @@ private fun AddHub(onTask: () -> Unit, onEvent: () -> Unit, onHabit: () -> Unit,
     )
     LazyColumn(Modifier.fillMaxSize().background(Ink), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { ScreenHeading("Add to Daybook", "Choose a record to create.") }
-        items(items) { HubCard(it) }
+        items(entries) { HubCard(it) }
     }
 }
 
