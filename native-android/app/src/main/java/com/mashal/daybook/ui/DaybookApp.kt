@@ -220,11 +220,14 @@ private fun HomeDashboard(
         else -> "Welcome back"
     }
     val completed = tasks.count { it.second }
-    val focusMinutes by produceState(0L) {
+    val today = LocalDate.now()
+    val zone = remember { java.time.ZoneId.systemDefault() }
+    val dayStart = remember(today, zone) { today.atStartOfDay(zone).toInstant().toEpochMilli() }
+    val dayEnd = remember(today, zone) { today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() }
+    val focusMinutes by produceState(0L, dayStart, dayEnd) {
         val db = (context.applicationContext as DaybookApplication).container.database
-        db.focusSessions().observeAll().collect { sessions ->
-            val start = LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
-            value = sessions.filter { it.startedAt >= start }.sumOf { it.durationSeconds } / 60
+        db.focusSessions().observeTotalDurationInRange(dayStart, dayEnd).collect { seconds ->
+            value = seconds / 60
         }
     }
     val timeline = remember(tasks, events) {
