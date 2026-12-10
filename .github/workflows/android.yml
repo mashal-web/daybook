@@ -1,4 +1,4 @@
-name: Build Daybook Android APK
+name: Legacy Capacitor Android build (disabled — use native-android-release.yml)
 # Build and inspect the Capacitor APK for the exact pushed commit.
 
 on:
@@ -37,6 +37,7 @@ concurrency:
 
 jobs:
   build:
+    if: false # Prevent accidental publication of the legacy Capacitor/WebView app.
     name: Build and inspect Android debug APK
     runs-on: ubuntu-latest
     timeout-minutes: 30
