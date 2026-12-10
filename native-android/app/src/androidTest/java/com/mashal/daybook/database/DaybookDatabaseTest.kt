@@ -74,7 +74,7 @@ class DaybookDatabaseTest {
 
     @Test
     fun repositoryRecordsCompletionAndUndoHistory() = runBlocking {
-        val repository = RoomTaskRepository(database.tasks(), database.taskCompletionHistory())
+        val repository = RoomTaskRepository(database)
         val task = Task("repository-task", "Persist task", "", false, "normal", null)
         repository.save(task)
         repository.save(task.copy(completed = true))
@@ -103,8 +103,8 @@ class DaybookDatabaseTest {
         assertEquals(3600L, study.durationSeconds)
 
         val sleep = RoomSleepRepository(database.sleepRecords())
-        assertEquals(480L, (sleep.record(1_000L, 28_801_000L, "Asia/Karachi").sleepEndedAt -
-            sleep.record(1_000L, 28_801_000L, "Asia/Karachi").sleepStartedAt) / 60_000L)
+        val sleepRecord = sleep.record(1_000L, 28_801_000L, "Asia/Karachi")
+        assertEquals(480L, (sleepRecord.sleepEndedAt - sleepRecord.sleepStartedAt) / 60_000L)
 
         val wellbeing = RoomWellbeingRepository(database.wellbeing())
         wellbeing.checkIn(200L, 4, 3)

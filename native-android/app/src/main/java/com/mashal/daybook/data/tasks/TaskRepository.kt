@@ -1,7 +1,7 @@
 package com.mashal.daybook.data.tasks
 
-import com.mashal.daybook.database.TaskDao
-import com.mashal.daybook.database.TaskCompletionDao
+import androidx.room.withTransaction
+import com.mashal.daybook.database.DaybookDatabase
 import com.mashal.daybook.database.TaskCompletionEntity
 import com.mashal.daybook.database.TaskEntity
 import kotlinx.coroutines.flow.Flow
@@ -22,22 +22,25 @@ interface TaskRepository {
     suspend fun delete(id: String)
 }
 
-class RoomTaskRepository(private val dao: TaskDao, private val history: TaskCompletionDao) : TaskRepository {
+class RoomTaskRepository(private val database: DaybookDatabase) : TaskRepository {
+    private val dao get() = database.tasks()
     override fun observeTasks(): Flow<List<Task>> =
         dao.observeAll().map { rows -> rows.map { it.toDomain() } }
 
     override suspend fun save(task: Task) {
         val now = System.currentTimeMillis()
-        val previous = dao.findById(task.id)
-        val created = previous?.createdAt ?: now
-        dao.upsert(task.toEntity(created, now))
-        if (previous != null && previous.isCompleted != task.completed) {
-            history.insert(TaskCompletionEntity(
-                id = java.util.UUID.randomUUID().toString(),
-                taskId = task.id,
-                completedAt = now,
-                completed = task.completed
-            ))
+        database.withTransaction {
+            val previous = dao.findById(task.id)
+            val created = previous?.createdAt ?: now
+            dao.upsert(task.toEntity(created, now))
+            if (previous != null && previous.isCompleted != task.completed) {
+                database.taskCompletionHistory().insert(TaskCompletionEntity(
+                    id = java.util.UUID.randomUUID().toString(),
+                    taskId = task.id,
+                    completedAt = now,
+                    completed = task.completed
+                ))
+            }
         }
     }
 
