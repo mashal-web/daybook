@@ -3,6 +3,7 @@ package com.mashal.daybook.ui
 import android.content.Context
 import com.mashal.daybook.DaybookApplication
 import com.mashal.daybook.data.RoomFocusSessionRepository
+import com.mashal.daybook.data.RoomWellbeingRepository
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -408,18 +409,42 @@ private fun FocusPanel(context: Context) {
 
 @Composable
 private fun WellbeingPanel(context: Context) {
-    var mood by remember { mutableStateOf(PersonalStorage.get(context, "mood_${LocalDate.now()}").toFloatOrNull() ?: 3f) }
-    var note by remember { mutableStateOf(PersonalStorage.get(context, "wellbeing_note_${LocalDate.now()}")) }
+    val application = context.applicationContext as DaybookApplication
+    val repository = remember { RoomWellbeingRepository(application.container.database.wellbeing()) }
+    val entries by repository.observe().collectAsState(initial = emptyList())
+    val scope = rememberCoroutineScope()
+    var mood by remember { mutableStateOf(3f) }
+    var energy by remember { mutableStateOf(3f) }
+    var note by remember { mutableStateOf("") }
+    var saveError by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Daily check-in", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-        Text("How are you feeling today? This stays private on this device.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Record your own wellbeing check-in. Daybook does not infer health data from sensors.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text("Mood: ${mood.toInt()} / 5")
         Slider(value = mood, onValueChange = { mood = it }, valueRange = 1f..5f, steps = 3)
-        OutlinedTextField(note, { note = it }, label = { Text("Notes (optional)") }, minLines = 4, modifier = Modifier.fillMaxWidth())
+        Text("Energy: ${energy.toInt()} / 5")
+        Slider(value = energy, onValueChange = { energy = it }, valueRange = 1f..5f, steps = 3)
+        OutlinedTextField(note, { note = it }, label = { Text("Notes (optional)") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+        if (saveError != null) Text(saveError.orEmpty(), color = MaterialTheme.colorScheme.error)
         Button(onClick = {
-            PersonalStorage.put(context, "mood_${LocalDate.now()}", mood.toInt().toString())
-            PersonalStorage.put(context, "wellbeing_note_${LocalDate.now()}", note)
+            scope.launch {
+                runCatching { repository.checkIn(System.currentTimeMillis(), mood.toInt(), energy.toInt(), note) }
+                    .onSuccess { saveError = null }
+                    .onFailure { saveError = it.message ?: "Check-in could not be saved." }
+            }
         }) { Text("Save check-in") }
+        Text("Recent check-ins", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        entries.take(7).forEach { item ->
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                    Text(java.time.Instant.ofEpochMilli(item.recordedAt).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString(),
+                        fontWeight = FontWeight.Medium)
+                    Text("Mood ${item.mood}/5 · Energy ${item.energy}/5")
+                    if (item.note.isNotBlank()) Text(item.note, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
     }
 }
 
@@ -475,9 +500,11 @@ fun InsightsScreen() {
         saved.map { it.copy(done = checked[it.id] ?: false) }
     }
     val routine = remember(today) { PersonalStorage.loadItems(context, "routine_$today") }
-    val focusSessions = loadFocusSessions(context)
-    val focusMinutes = focusSessions.sumOf { it.durationMinutes }
-    val mood = PersonalStorage.get(context, "mood_$today").ifBlank { "Not recorded" }
+    val application = context.applicationContext as DaybookApplication
+    val focusRows by application.container.database.focusSessions().observeAll().collectAsState(initial = emptyList())
+    val wellbeingRows by application.container.database.wellbeing().observeAll().collectAsState(initial = emptyList())
+    val focusMinutes = focusRows.sumOf { (it.durationSeconds / 60L).toInt() }
+    val mood = wellbeingRows.firstOrNull()?.let { "${it.mood}/5" } ?: "Not recorded"
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Your insights", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text("A snapshot of the information you have recorded in Daybook.",
@@ -485,7 +512,7 @@ fun InsightsScreen() {
         InsightCard("Habits completed today", "${habits.count { it.done }} / ${habits.size}")
         InsightCard("Routine items completed", "${routine.count { it.done }} / ${routine.size}")
         InsightCard("Focus time recorded", "${focusMinutes / 60}h ${focusMinutes % 60}m")
-        InsightCard("Completed focus sessions", focusSessions.size.toString())
+        InsightCard("Completed focus sessions", focusRows.size.toString())
         InsightCard("Today's mood", mood)
         Text("Insights are calculated from data stored on this device. Trends will appear as you build a history.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
