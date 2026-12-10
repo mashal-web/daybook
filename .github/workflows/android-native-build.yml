@@ -71,6 +71,25 @@ jobs:
           disable-linux-hw-accel: auto
           script: gradle -p native-android :app:connectedDebugAndroidTest
 
+      - name: Capture native dashboard screenshot
+        if: always()
+        run: |
+          mkdir -p native-android/app/build/outputs/screenshots
+          if [ -f native-android/app/build/outputs/apk/debug/app-debug.apk ]; then
+            adb shell am force-stop com.mashal.daybook || true
+            adb shell monkey -p com.mashal.daybook 1 || true
+            sleep 3
+            adb exec-out screencap -p > native-android/app/build/outputs/screenshots/daybook-home.png
+          fi
+
+      - name: Upload dashboard screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daybook-dashboard-screenshot
+          path: native-android/app/build/outputs/screenshots/daybook-home.png
+          if-no-files-found: warn
+
       - name: Upload Android test reports
         if: always()
         uses: actions/upload-artifact@v4
