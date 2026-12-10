@@ -74,3 +74,9 @@ With upload signing secrets configured, the release APK and AAB are signed with 
 - The dashboard still has legacy SharedPreferences data-source usage alongside Room-backed repositories.
 
 Do not describe the app as fully production-approved until these checks are completed.
+
+## Current Google Play policy checkpoints (10 December 2026)
+
+- New mobile apps and app updates must target Android 16 / API 36 or higher from 31 August 2026. Daybook's target SDK is 36; confirm the final merged manifest and Play Console validation before upload. Official policy: https://support.google.com/googleplay/android-developer/answer/11926878
+- If the Play developer account is a personal account created after 13 November 2023, Google requires a closed test with at least 12 testers continuously opted in for 14 days before applying for production access. This is account-specific; check the Play Console dashboard. Official guidance: https://support.google.com/googleplay/android-developer/answer/14151465
+- Complete the Data Safety form truthfully from the final release build and SDK behavior. The draft in `PLAY_STORE_LISTING.md` is not a submitted declaration.
