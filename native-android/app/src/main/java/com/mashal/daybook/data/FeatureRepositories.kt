@@ -97,11 +97,7 @@ class RoomWellbeingRepository(private val dao: WellbeingDao) {
 
 class RoomWaterRepository(private val dao: WaterIntakeDao) {
     suspend fun add(date: LocalDate, amountMl: Int, updatedAt: Long = System.currentTimeMillis()): Int {
-        require(amountMl > 0) { "Water amount must be positive." }
-        val previous = dao.findForDate(date.toString())
-        val total = Math.addExact(previous?.amountMl ?: 0, amountMl)
-        dao.upsert(WaterIntakeEntity(previous?.id ?: "water:$date", date.toString(), total, updatedAt))
-        return total
+        return dao.addToDate(date.toString(), amountMl, updatedAt)
     }
 
     suspend fun set(date: LocalDate, amountMl: Int, updatedAt: Long = System.currentTimeMillis()) {

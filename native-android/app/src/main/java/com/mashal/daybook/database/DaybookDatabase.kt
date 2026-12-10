@@ -266,6 +266,8 @@ data class LegacyImportEntity(
 interface TaskDao {
     @Query("SELECT * FROM tasks ORDER BY isCompleted, dueAt, createdAt DESC")
     fun observeAll(): Flow<List<TaskEntity>>
+    @Query("SELECT * FROM tasks WHERE dueAt IS NULL OR (dueAt >= :rangeStart AND dueAt < :rangeEnd) ORDER BY isCompleted, dueAt, createdAt DESC")
+    suspend fun tasksForWidget(rangeStart: Long, rangeEnd: Long): List<TaskEntity>
     @Query("SELECT * FROM tasks WHERE id = :id LIMIT 1")
     suspend fun findById(id: String): TaskEntity?
     @Upsert
@@ -341,6 +343,8 @@ interface RoutineDao {
 interface FocusSessionDao {
     @Query("SELECT * FROM focus_sessions ORDER BY startedAt DESC")
     fun observeAll(): Flow<List<FocusSessionEntity>>
+    @Query("SELECT COALESCE(SUM(durationSeconds), 0) FROM focus_sessions WHERE startedAt >= :rangeStart AND startedAt < :rangeEnd")
+    suspend fun totalDurationInRange(rangeStart: Long, rangeEnd: Long): Long
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(value: FocusSessionEntity)
     @Query("DELETE FROM focus_sessions")
@@ -448,6 +452,15 @@ interface WaterIntakeDao {
     suspend fun findForDate(date: String): WaterIntakeEntity?
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(value: WaterIntakeEntity)
+
+    @Transaction
+    suspend fun addToDate(date: String, amountMl: Int, updatedAt: Long): Int {
+        require(amountMl > 0) { "Water amount must be positive." }
+        val previous = findForDate(date)
+        val total = Math.addExact(previous?.amountMl ?: 0, amountMl)
+        upsert(WaterIntakeEntity(previous?.id ?: "water:$date", date, total, updatedAt))
+        return total
+    }
 }
 
 @Dao

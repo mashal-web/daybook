@@ -73,11 +73,13 @@ fun TasksScreen() {
     var selectedPriority by remember { mutableStateOf("all") }
     var storageError by remember { mutableStateOf<String?>(null) }
 
-    val visibleTasks = tasks.filter { task ->
-        task.completed == showCompleted &&
-            (search.isBlank() || task.title.contains(search, ignoreCase = true) ||
-                task.description.contains(search, ignoreCase = true)) &&
-            (selectedPriority == "all" || task.priority == selectedPriority)
+    val visibleTasks = remember(tasks, showCompleted, search, selectedPriority) {
+        tasks.filter { task ->
+            task.completed == showCompleted &&
+                (search.isBlank() || task.title.contains(search, ignoreCase = true) ||
+                    task.description.contains(search, ignoreCase = true)) &&
+                (selectedPriority == "all" || task.priority == selectedPriority)
+        }
     }
 
     Scaffold(

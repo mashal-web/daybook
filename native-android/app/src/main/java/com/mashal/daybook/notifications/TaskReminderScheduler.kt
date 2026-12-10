@@ -60,12 +60,12 @@ object TaskReminderScheduler {
         ids(context).toList().forEach { cancel(context, it) }
         val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val scheduled = mutableSetOf<String>()
+        val zone = ZoneId.systemDefault()
+        val today = LocalDate.now(zone)
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val fired = if (prefs.getString(FIRED_DATE, null) == today.toString())
             prefs.getStringSet(FIRED_IDS, emptySet()).orEmpty() else emptySet()
         if (DaybookNotifications.isEnabled(context, DaybookNotifications.CHANNEL_TASKS)) {
-            val zone = ZoneId.systemDefault()
-            val today = LocalDate.now(zone)
             val now = System.currentTimeMillis()
             tasks.filter { !it.isCompleted && it.dueAt != null }.forEach { task ->
                 val dueDate = Instant.ofEpochMilli(task.dueAt!!).atZone(zone).toLocalDate()

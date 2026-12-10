@@ -141,4 +141,27 @@ class DaybookDatabaseTest {
         database.tasks().upsert(completed)
         assertEquals(completed, database.tasks().findById(task.id))
     }
+    @Test
+    fun widgetQueriesAreDateBoundedAndWaterAddRollsBackOnOverflow() = runBlocking {
+        val start = 1_800_000_000_000L
+        val end = start + 86_400_000L
+        val undated = TaskEntity("widget-undated", "No due date", createdAt = 1L, updatedAt = 1L)
+        val today = TaskEntity("widget-today", "Due today", dueAt = start + 1L, createdAt = 2L, updatedAt = 2L)
+        val tomorrow = TaskEntity("widget-tomorrow", "Due tomorrow", dueAt = end + 1L, createdAt = 3L, updatedAt = 3L)
+        database.tasks().upsert(undated)
+        database.tasks().upsert(today)
+        database.tasks().upsert(tomorrow)
+        assertEquals(setOf(undated.id, today.id), database.tasks().tasksForWidget(start, end).map { it.id }.toSet())
+
+        val date = "2026-12-10"
+        assertEquals(300, database.waterIntake().addToDate(date, 100, 1L).let { database.waterIntake().addToDate(date, 200, 2L) })
+        database.waterIntake().upsert(WaterIntakeEntity("water:$date", date, Int.MAX_VALUE, 3L))
+        try {
+            database.waterIntake().addToDate(date, 1, 4L)
+            throw AssertionError("Overflow should be rejected")
+        } catch (_: ArithmeticException) {
+            assertEquals(Int.MAX_VALUE, database.waterIntake().findForDate(date)?.amountMl)
+        }
+    }
+
 }

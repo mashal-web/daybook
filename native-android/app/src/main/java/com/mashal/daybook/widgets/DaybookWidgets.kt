@@ -27,7 +27,6 @@ import com.mashal.daybook.MainActivity
 import com.mashal.daybook.prayer.PrayerCalculator
 import com.mashal.daybook.prayer.PrayerSettingsStore
 import com.mashal.daybook.ui.PlannerStorage
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -44,12 +43,8 @@ open class DaybookDataWidget(protected val kind: DaybookWidgetKind) : GlanceAppW
         val dayStart = today.atStartOfDay(zone).toInstant().toEpochMilli()
         val dayEnd = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
         val (tasks, focusMinutes) = withContext(Dispatchers.IO) {
-            val taskRows = database.tasks().observeAll().first().filter { task ->
-                task.dueAt == null || (task.dueAt >= dayStart && task.dueAt < dayEnd)
-            }
-            val minutes = database.focusSessions().observeAll().first()
-                .filter { it.startedAt >= dayStart && it.startedAt < dayEnd }
-                .sumOf { it.durationSeconds } / 60
+            val taskRows = database.tasks().tasksForWidget(dayStart, dayEnd)
+            val minutes = database.focusSessions().totalDurationInRange(dayStart, dayEnd) / 60
             taskRows to minutes
         }
         val pendingTasks = tasks.filterNot { it.isCompleted }.take(5)
