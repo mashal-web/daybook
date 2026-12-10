@@ -101,10 +101,9 @@ class DaybookNavigationSmokeTest {
 
         compose.activityRule.scenario.recreate()
         compose.onNode(hasText("Explore") and hasClickAction()).performClick()
-        compose.onNode(hasText("Planner") and hasClickAction()).performClick()
+        compose.onNode(hasText("Activities") and hasClickAction()).performClick()
         compose.onNodeWithText(eventTitle).assertIsDisplayed()
     }
-}
 
     @Test
     fun addHubOpensFocusSession() {
@@ -114,3 +113,4 @@ class DaybookNavigationSmokeTest {
         compose.onNodeWithText("FOCUS SESSION").assertIsDisplayed()
         compose.onNodeWithText("Ready when you are.").assertIsDisplayed()
     }
+}
