@@ -30,6 +30,17 @@ class DaybookDatabaseTest {
     }
 
     @Test
+    fun taskCompletionHistoryPersistsTransitionsAndCascadesWithTask() = runBlocking {
+        val task = TaskEntity(id = "history-task", title = "History", createdAt = 1L, updatedAt = 1L)
+        database.tasks().upsert(task)
+        val completion = TaskCompletionEntity("history-1", task.id, 2L, true)
+        database.taskCompletionHistory().insert(completion)
+        assertEquals(listOf(completion), database.taskCompletionHistory().observeForTask(task.id).first())
+        database.tasks().delete(task.id)
+        assertEquals(emptyList<TaskCompletionEntity>(), database.taskCompletionHistory().observeForTask(task.id).first())
+    }
+
+    @Test
     fun taskRecordsCanBeInsertedObservedAndUpdated() = runBlocking {
         val task = TaskEntity(
             id = "room-task-1",

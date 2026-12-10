@@ -26,6 +26,18 @@ data class TaskEntity(
     val updatedAt: Long
 )
 
+@Entity(
+    tableName = "task_completion_history",
+    foreignKeys = [ForeignKey(entity = TaskEntity::class, parentColumns = ["id"], childColumns = ["taskId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("taskId"), Index("completedAt")]
+)
+data class TaskCompletionEntity(
+    @PrimaryKey val id: String,
+    val taskId: String,
+    val completedAt: Long,
+    val completed: Boolean
+)
+
 @Entity(tableName = "calendar_events", indices = [Index("startsAt"), Index("endsAt"), Index("courseId")])
 data class CalendarEventEntity(
     @PrimaryKey val id: String,
@@ -193,6 +205,15 @@ interface TaskDao {
 }
 
 @Dao
+interface TaskCompletionDao {
+    @Query("SELECT * FROM task_completion_history WHERE taskId = :taskId ORDER BY completedAt DESC")
+    fun observeForTask(taskId: String): Flow<List<TaskCompletionEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insert(value: TaskCompletionEntity)
+}
+
+@Dao
 interface CalendarEventDao {
     @Query("SELECT * FROM calendar_events WHERE startsAt < :rangeEnd AND endsAt > :rangeStart ORDER BY startsAt")
     fun observeRange(rangeStart: Long, rangeEnd: Long): Flow<List<CalendarEventEntity>>
@@ -308,17 +329,18 @@ interface LegacyImportDao {
 
 @Database(
     entities = [
-        TaskEntity::class, CalendarEventEntity::class, ProjectEntity::class, CourseEntity::class,
+        TaskEntity::class, TaskCompletionEntity::class, CalendarEventEntity::class, ProjectEntity::class, CourseEntity::class,
         HabitEntity::class, RoutineEntity::class, FocusSessionEntity::class,
         BudgetTransactionEntity::class, AccountEntity::class, CategoryEntity::class,
         SavingsGoalEntity::class, AssessmentEntity::class, AcademicRecordEntity::class,
         LegacyImportEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 abstract class DaybookDatabase : RoomDatabase() {
     abstract fun tasks(): TaskDao
+    abstract fun taskCompletionHistory(): TaskCompletionDao
     abstract fun events(): CalendarEventDao
     abstract fun projects(): ProjectDao
     abstract fun courses(): CourseDao
@@ -332,6 +354,22 @@ abstract class DaybookDatabase : RoomDatabase() {
     abstract fun assessments(): AssessmentDao
     abstract fun academicRecords(): AcademicRecordDao
     abstract fun legacyImports(): LegacyImportDao
+
+    companion object {
+        val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("""CREATE TABLE IF NOT EXISTS task_completion_history (
+                    id TEXT NOT NULL PRIMARY KEY,
+                    taskId TEXT NOT NULL,
+                    completedAt INTEGER NOT NULL,
+                    completed INTEGER NOT NULL,
+                    FOREIGN KEY(taskId) REFERENCES tasks(id) ON UPDATE NO ACTION ON DELETE CASCADE
+                )""")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_task_completion_history_taskId ON task_completion_history(taskId)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_task_completion_history_completedAt ON task_completion_history(completedAt)")
+            }
+        }
+    }
 
     @Transaction
     open suspend fun replaceLegacySnapshot(values: List<LegacyImportEntity>) {

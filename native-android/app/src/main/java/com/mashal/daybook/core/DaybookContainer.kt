@@ -12,7 +12,7 @@ class DaybookContainer(context: Context) {
         context.applicationContext,
         DaybookDatabase::class.java,
         "daybook.db"
-    ).build()
+    ).addMigrations(DaybookDatabase.MIGRATION_1_2).build()
 
     val settings = SettingsRepository(context.applicationContext)
     val legacyMigration = LegacyPreferencesMigration(
