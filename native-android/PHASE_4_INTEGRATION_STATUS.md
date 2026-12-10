@@ -8,6 +8,7 @@
 - WorkManager periodic reconciliation for task, prayer and calendar reminders and Glance widget refresh.
 - Glance home-screen widget reads task/focus data from Room, timetable data from local planner storage and next prayer from saved prayer settings. It presents all five requested summaries in one widget.
 - Native document picker for JSON backup; calendar insertion and text sharing intents.
+- Focus timer state (elapsed time, running/paused state and note) is checkpointed locally and resumed after process recreation.
 - No cloud sync, analytics or API keys.
 
 ## Limitations and device checks

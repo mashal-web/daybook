@@ -12,6 +12,7 @@ import androidx.glance.background
 import androidx.glance.layout.*
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
+import androidx.compose.ui.graphics.Color
 import androidx.glance.unit.ColorProvider
 import androidx.glance.unit.dp
 import androidx.glance.unit.sp
@@ -57,37 +58,37 @@ class DaybookHomeWidget : GlanceAppWidget() {
         provideContent {
             Column(
                 modifier = GlanceModifier.fillMaxSize()
-                    .background(ColorProvider(android.graphics.Color.rgb(13, 18, 38)))
+                    .background(ColorProvider(Color(0xFF0D1226)))
                     .padding(16.dp)
                     .clickable(actionStartActivity<MainActivity>()),
                 verticalAlignment = Alignment.Vertical.Top
             ) {
                 Text("DAYBOOK · " + today.format(DateTimeFormatter.ofPattern("EEE, d MMM")),
-                    style = TextStyle(color = ColorProvider(android.graphics.Color.rgb(185, 166, 255)), fontSize = 12.sp))
+                    style = TextStyle(color = ColorProvider(Color(0xFFB9A6FF)), fontSize = 12.sp))
                 Spacer(GlanceModifier.height(8.dp))
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Vertical.CenterVertically) {
-                    Text("Today's progress", style = TextStyle(color = ColorProvider(android.graphics.Color.WHITE), fontSize = 16.sp))
+                    Text("Today's progress", style = TextStyle(color = ColorProvider(Color.White), fontSize = 16.sp))
                     Spacer(GlanceModifier.defaultWeight())
                     Text("$completed / ${completed + pending.size}",
-                        style = TextStyle(color = ColorProvider(android.graphics.Color.rgb(126, 224, 194)), fontSize = 14.sp))
+                        style = TextStyle(color = ColorProvider(Color(0xFF7EE0C2)), fontSize = 14.sp))
                 }
                 Text(if (pending.isEmpty()) "No tasks due today" else pending.take(3).joinToString(" • ") { it.title },
-                    style = TextStyle(color = ColorProvider(android.graphics.Color.LTGRAY), fontSize = 12.sp))
+                    style = TextStyle(color = ColorProvider(Color.LightGray), fontSize = 12.sp))
                 Spacer(GlanceModifier.height(8.dp))
-                Text("TODAY'S TIMETABLE", style = TextStyle(color = ColorProvider(android.graphics.Color.rgb(185, 166, 255)), fontSize = 11.sp))
+                Text("TODAY'S TIMETABLE", style = TextStyle(color = ColorProvider(Color(0xFFB9A6FF)), fontSize = 11.sp))
                 Text(if (events.isEmpty()) "No events scheduled" else events.joinToString(" · "),
-                    style = TextStyle(color = ColorProvider(android.graphics.Color.WHITE), fontSize = 12.sp))
+                    style = TextStyle(color = ColorProvider(Color.White), fontSize = 12.sp))
                 Spacer(GlanceModifier.height(8.dp))
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Vertical.CenterVertically) {
                     Column {
-                        Text("NEXT PRAYER", style = TextStyle(color = ColorProvider(android.graphics.Color.rgb(185, 166, 255)), fontSize = 10.sp))
+                        Text("NEXT PRAYER", style = TextStyle(color = ColorProvider(Color(0xFFB9A6FF)), fontSize = 10.sp))
                         Text(nextPrayer?.let { it.name + " · " + PrayerCalculator.format(it.epochMillis, zone.id) } ?: "Unavailable",
-                            style = TextStyle(color = ColorProvider(android.graphics.Color.WHITE), fontSize = 13.sp))
+                            style = TextStyle(color = ColorProvider(Color.White), fontSize = 13.sp))
                     }
                     Spacer(GlanceModifier.defaultWeight())
                     Column(horizontalAlignment = Alignment.Horizontal.End) {
-                        Text("FOCUS TODAY", style = TextStyle(color = ColorProvider(android.graphics.Color.rgb(185, 166, 255)), fontSize = 10.sp))
-                        Text("$focusMinutes min", style = TextStyle(color = ColorProvider(android.graphics.Color.WHITE), fontSize = 13.sp))
+                        Text("FOCUS TODAY", style = TextStyle(color = ColorProvider(Color(0xFFB9A6FF)), fontSize = 10.sp))
+                        Text("$focusMinutes min", style = TextStyle(color = ColorProvider(Color.White), fontSize = 13.sp))
                     }
                 }
             }

@@ -615,13 +615,22 @@ private fun ScreenHeading(title: String, subtitle: String) {
 private fun FocusSessionScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var running by remember { mutableStateOf(false) }
-    var elapsed by remember { mutableLongStateOf(0L) }
-    var note by remember { mutableStateOf("") }
-    var startedAt by remember { mutableLongStateOf(0L) }
+    val activeFocus = remember { context.getSharedPreferences("daybook_active_focus_v1", Context.MODE_PRIVATE) }
+    val wasRunning = activeFocus.getBoolean("running", false)
+    val savedAt = activeFocus.getLong("last_tick_at", System.currentTimeMillis())
+    var running by remember { mutableStateOf(wasRunning) }
+    var elapsed by remember { mutableLongStateOf(activeFocus.getLong("elapsed_seconds", 0L) +
+        if (wasRunning) ((System.currentTimeMillis() - savedAt) / 1000L).coerceAtLeast(0L) else 0L) }
+    var note by remember { mutableStateOf(activeFocus.getString("note", "").orEmpty()) }
+    var startedAt by remember { mutableLongStateOf(activeFocus.getLong("started_at", 0L)) }
     var saved by remember { mutableStateOf(false) }
-    LaunchedEffect(running) {
-        while (running) { delay(1000); elapsed += 1 }
+    LaunchedEffect(running, note) {
+        while (running) {
+            delay(1000)
+            elapsed += 1
+            activeFocus.edit().putBoolean("running", true).putLong("elapsed_seconds", elapsed)
+                .putLong("last_tick_at", System.currentTimeMillis()).putString("note", note).apply()
+        }
     }
     Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Ink, Navy))).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -632,17 +641,27 @@ private fun FocusSessionScreen(onBack: () -> Unit) {
         Text(if (running) "Stay with one thing." else "Ready when you are.", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Text("Your time is recorded only when you save the session.", color = Muted, fontSize = 11.sp)
         Spacer(Modifier.height(22.dp))
-        OutlinedTextField(note, { note = it.take(120) }, label = { Text("What are you focusing on?") },
+        OutlinedTextField(note, { value -> note = value.take(120); activeFocus.edit().putString("note", value.take(120)).apply() }, label = { Text("What are you focusing on?") },
             modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), singleLine = true)
         Spacer(Modifier.height(18.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (!running) {
-                Button(onClick = { if (elapsed == 0L) startedAt = System.currentTimeMillis(); running = true },
+                Button(onClick = {
+                    if (elapsed == 0L) startedAt = System.currentTimeMillis()
+                    activeFocus.edit().putBoolean("running", true).putLong("started_at", startedAt)
+                        .putLong("elapsed_seconds", elapsed).putLong("last_tick_at", System.currentTimeMillis())
+                        .putString("note", note).apply()
+                    running = true
+                },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7658E8))) {
                     Icon(Icons.Outlined.PlayArrow, null); Text("Start")
                 }
             } else {
-                Button(onClick = { running = false }, colors = ButtonDefaults.buttonColors(containerColor = Raised)) {
+                Button(onClick = {
+                    running = false
+                    activeFocus.edit().putBoolean("running", false).putLong("elapsed_seconds", elapsed)
+                        .putString("note", note).apply()
+                }, colors = ButtonDefaults.buttonColors(containerColor = Raised)) {
                     Icon(Icons.Outlined.Pause, null); Text("Pause")
                 }
             }
@@ -655,8 +674,9 @@ private fun FocusSessionScreen(onBack: () -> Unit) {
                         db.focusSessions().insert(FocusSessionEntity(UUID.randomUUID().toString(), started,
                             System.currentTimeMillis(), duration, note.trim()))
                     }.onSuccess {
-                            DaybookNotifications.post(context, DaybookNotifications.CHANNEL_FOCUS, System.currentTimeMillis().toInt(), "Focus session saved", "Recorded $duration minutes of focus.")
+                            DaybookNotifications.post(context, DaybookNotifications.CHANNEL_FOCUS, System.currentTimeMillis().toInt(), "Focus session saved", "Recorded " + (duration / 60) + " minutes of focus.")
                             DaybookIntegration.requestReconciliation(context)
+                            activeFocus.edit().clear().apply()
                             elapsed = 0L; startedAt = 0L; note = ""; saved = true
                         }
                 }
