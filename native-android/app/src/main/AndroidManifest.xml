@@ -8,9 +8,12 @@
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
-        android:label="Daybook"
+        android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/DaybookAppTheme">
+        <meta-data
+            android:name="com.mashal.daybook.PRIVACY_POLICY_URL"
+            android:value="@string/privacy_policy_url" />
         <receiver android:name=".prayer.PrayerAlarmReceiver" android:exported="false" />
         <receiver android:name=".notifications.DismissNotificationReceiver" android:exported="false" />
         <receiver android:name=".notifications.TaskReminderReceiver" android:exported="false" />
