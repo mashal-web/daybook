@@ -21,9 +21,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.mashal.daybook.DaybookApplication
+import com.mashal.daybook.notifications.DaybookIntegration
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 internal object DaybookBackup {
     private const val FORMAT = "daybook-backup"
@@ -185,12 +189,22 @@ internal object DaybookBackup {
         }
     }
 
-    fun restore(context: Context, raw: String) {
+    suspend fun restore(context: Context, raw: String) {
         val root = JSONObject(raw)
         require(root.optString("format") == FORMAT) { "This file is not a Daybook backup." }
         val version = root.optInt("version", -1)
         require(version in 1..VERSION) { "This backup version is not supported." }
         val decodedPreferences = decodePreferences(root, version)
+        val legacyPayload = if (version < 5) {
+            val local = decodedPreferences["daybook_local_data"].orEmpty()
+            val personal = decodedPreferences["daybook_personal_v1"].orEmpty()
+            val taskRaw = local["tasks_v1"] as? String
+            val eventsRaw = local["planner_events_v1"] as? String
+            val focusRaw = personal["focus_history"] as? String
+            (context.applicationContext as DaybookApplication).container.legacyMigration
+                .validateLegacyBackupPayload(taskRaw, eventsRaw, focusRaw)
+            Triple(taskRaw, eventsRaw, focusRaw)
+        } else null
         val db = database(context)
         if (version >= 5) validateDatabase(db, root)
         // All JSON and schema validation happens before any local data is replaced.
@@ -210,28 +224,42 @@ internal object DaybookBackup {
             }
             check(editor.commit()) { "Could not restore preference store $file." }
         }
+        legacyPayload?.let { (tasksRaw, eventsRaw, focusRaw) ->
+            (context.applicationContext as DaybookApplication).container.legacyMigration
+                .restoreLegacyBackup(tasksRaw, eventsRaw, focusRaw)
+        }
     }
 }
 
 @Composable
 fun BackupAssistantScreen() {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var status by remember { mutableStateOf("Your data stays on this device unless you export a backup.") }
     var showRestoreConfirm by remember { mutableStateOf(false) }
     var pendingRestore by remember { mutableStateOf<String?>(null) }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) runCatching {
-            context.contentResolver.openOutputStream(uri)?.use { it.write(DaybookBackup.export(context).toByteArray(Charsets.UTF_8)) }
-                ?: error("Could not open the selected file.")
-        }.onSuccess { status = "Complete Daybook backup exported." }
-            .onFailure { status = "Export failed: ${it.message ?: "unknown error"}" }
+        if (uri != null) scope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    val raw = DaybookBackup.export(context)
+                    context.contentResolver.openOutputStream(uri)?.use { it.write(raw.toByteArray(Charsets.UTF_8)) }
+                        ?: error("Could not open the selected file.")
+                }
+            }.onSuccess { status = "Complete Daybook backup exported." }
+                .onFailure { status = "Export failed: " + (it.message ?: "unknown error") }
+        }
     }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) runCatching {
-            context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                ?: error("Could not read the selected file.")
-        }.onSuccess { pendingRestore = it; showRestoreConfirm = true }
-            .onFailure { status = "Could not read backup: ${it.message ?: "unknown error"}" }
+        if (uri != null) scope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                        ?: error("Could not read the selected file.")
+                }
+            }.onSuccess { pendingRestore = it; showRestoreConfirm = true }
+                .onFailure { status = "Could not read backup: " + (it.message ?: "unknown error") }
+        }
     }
     Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Backup & restore", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
@@ -261,14 +289,19 @@ fun BackupAssistantScreen() {
         text = { Text("This will replace the local records and settings included in the selected backup. Export your current data first if you may need it.") },
         confirmButton = {
             Button(onClick = {
-                runCatching {
-                    require(!pendingRestore.isNullOrBlank()) { "Backup file is empty." }
-                    DaybookBackup.restore(context, pendingRestore!!)
-                }.onSuccess {
-                    status = "Backup restored. Daybook is restarting its current screen."
-                    (context as? Activity)?.recreate()
-                }.onFailure { status = "Restore failed: ${it.message ?: "unknown error"}" }
-                showRestoreConfirm = false; pendingRestore = null
+                val raw = pendingRestore
+                showRestoreConfirm = false
+                pendingRestore = null
+                scope.launch {
+                    runCatching {
+                        require(!raw.isNullOrBlank()) { "Backup file is empty." }
+                        withContext(Dispatchers.IO) { DaybookBackup.restore(context, raw) }
+                    }.onSuccess {
+                        DaybookIntegration.requestReconciliation(context)
+                        status = "Backup restored. Daybook is restarting its current screen."
+                        (context as? Activity)?.recreate()
+                    }.onFailure { status = "Restore failed: " + (it.message ?: "unknown error") }
+                }
             }) { Text("Restore and replace") }
         },
         dismissButton = { TextButton(onClick = { showRestoreConfirm = false; pendingRestore = null }) { Text("Cancel") } }

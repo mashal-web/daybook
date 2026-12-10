@@ -273,6 +273,8 @@ interface TaskDao {
     suspend fun insertLegacy(values: List<TaskEntity>)
     @Query("DELETE FROM tasks WHERE id = :id")
     suspend fun delete(id: String)
+    @Query("DELETE FROM tasks")
+    suspend fun deleteAll()
 }
 
 @Dao
@@ -294,6 +296,8 @@ interface CalendarEventDao {
     suspend fun insertLegacy(values: List<CalendarEventEntity>)
     @Query("DELETE FROM calendar_events WHERE id = :id")
     suspend fun delete(id: String)
+    @Query("DELETE FROM calendar_events")
+    suspend fun deleteAll()
 }
 
 @Dao
@@ -338,6 +342,8 @@ interface FocusSessionDao {
     fun observeAll(): Flow<List<FocusSessionEntity>>
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(value: FocusSessionEntity)
+    @Query("DELETE FROM focus_sessions")
+    suspend fun deleteAll()
 }
 
 @Dao

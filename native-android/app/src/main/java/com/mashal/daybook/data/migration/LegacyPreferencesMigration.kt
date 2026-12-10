@@ -65,6 +65,29 @@ class LegacyPreferencesMigration(
         )
     }
 
+    fun validateLegacyBackupPayload(tasksRaw: String?, eventsRaw: String?, focusRaw: String?) {
+        val now = System.currentTimeMillis()
+        requireNotNull(parseTasks(tasksRaw, now)) { "The backup contains invalid task data." }
+        requireNotNull(parseEvents(eventsRaw, now)) { "The backup contains invalid planner data." }
+        requireNotNull(parseFocusSessions(focusRaw)) { "The backup contains invalid focus history." }
+    }
+
+    suspend fun restoreLegacyBackup(tasksRaw: String?, eventsRaw: String?, focusRaw: String?) = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        val tasks = requireNotNull(parseTasks(tasksRaw, now)) { "The backup contains invalid task data." }
+        val events = requireNotNull(parseEvents(eventsRaw, now)) { "The backup contains invalid planner data." }
+        val focus = requireNotNull(parseFocusSessions(focusRaw)) { "The backup contains invalid focus history." }
+        database.withTransaction {
+            database.tasks().deleteAll()
+            database.events().deleteAll()
+            database.focusSessions().deleteAll()
+            database.tasks().insertLegacy(tasks)
+            database.events().insertLegacy(events)
+            focus.forEach { database.focusSessions().insert(it) }
+        }
+        snapshot()
+    }
+
     private fun parseTasks(raw: String?, now: Long): List<TaskEntity>? {
         if (raw == null) return emptyList()
         return runCatching {
