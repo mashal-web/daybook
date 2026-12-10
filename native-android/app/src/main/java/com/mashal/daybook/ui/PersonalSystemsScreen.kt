@@ -78,9 +78,9 @@ private enum class PersonalTab(val label: String) {
 }
 
 @Composable
-fun PersonalSystemsScreen() {
+fun PersonalSystemsScreen(initialTab: String = "habits") {
     val context = LocalContext.current
-    var tab by remember { mutableStateOf(PersonalTab.Habits) }
+    var tab by remember(initialTab) { mutableStateOf(PersonalTab.entries.firstOrNull { it.name.equals(initialTab, ignoreCase = true) } ?: PersonalTab.Habits) }
     val dateKey = LocalDate.now().toString()
     val habits = remember(dateKey) {
         val saved = PersonalStorage.loadItems(context, "habits")

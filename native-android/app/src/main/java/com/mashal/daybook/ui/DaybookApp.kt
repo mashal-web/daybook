@@ -159,6 +159,7 @@ fun DaybookApp() {
                 composable("tasks") { TasksScreen() }
                 composable("workspace") { WorkspaceScreen() }
                 composable("personal") { PersonalSystemsScreen() }
+                composable("personal/{tab}") { entry -> PersonalSystemsScreen(entry.arguments?.getString("tab") ?: "habits") }
                 composable("budget") { BudgetScreen(Modifier.fillMaxSize()) }
                 composable("backup") { BackupAssistantScreen() }
                 composable("focus") { FocusSessionScreen { nav.popBackStack() } }
@@ -436,7 +437,7 @@ private fun EmptyPanel(title: String, message: String, icon: androidx.compose.ui
 
 @Composable
 private fun ExploreHub(onPlanner: () -> Unit, onTasks: () -> Unit, onFocus: () -> Unit, onPersonal: () -> Unit) {
-    val items = listOf(
+    val entries = listOf(
         HubItem("Activities", "Plan your calendar and everyday tasks", Icons.Outlined.DirectionsRun, Mint, onPlanner),
         HubItem("Study techniques", "Use structured focus sessions", Icons.Outlined.MenuBook, VioletBright, onFocus),
         HubItem("Productivity", "Turn priorities into manageable actions", Icons.Outlined.Bolt, Coral, onTasks),
@@ -445,7 +446,7 @@ private fun ExploreHub(onPlanner: () -> Unit, onTasks: () -> Unit, onFocus: () -
     )
     LazyColumn(Modifier.fillMaxSize().background(Ink), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
         item { ScreenHeading("Explore", "Tools and ideas for a more intentional day.") }
-        items(items) { HubCard(it) }
+        items(entries) { HubCard(it) }
     }
 }
 
