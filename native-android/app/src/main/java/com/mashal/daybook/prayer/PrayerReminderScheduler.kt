@@ -10,7 +10,9 @@ import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.mashal.daybook.MainActivity
-import com.mashal.daybook.notifications.DaybookIntegration\nimport com.mashal.daybook.notifications.DaybookNotifications\nimport com.mashal.daybook.ui.CalendarReminderScheduler
+import com.mashal.daybook.notifications.DaybookIntegration
+import com.mashal.daybook.notifications.DaybookNotifications
+import com.mashal.daybook.ui.CalendarReminderScheduler
 import com.mashal.daybook.ui.PlannerStorage
 import com.mashal.daybook.R
 import java.time.LocalDate
@@ -68,28 +70,10 @@ object PrayerReminderScheduler {
         )
 
     fun showNotification(context: Context, prayerName: String, prayerTime: Long) {
-        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            manager.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Prayer reminders", NotificationManager.IMPORTANCE_DEFAULT)
-            )
-        }
-        val openApp = PendingIntent.getActivity(
-            context, 200,
-            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
         val settings = PrayerSettingsStore.load(context)
         val time = PrayerCalculator.format(prayerTime, settings.location.timeZone)
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle("$prayerName prayer")
-            .setContentText("It is time for $prayerName · $time")
-            .setContentIntent(openApp)
-            .setAutoCancel(true)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .build()
-        manager.notify(prayerName.hashCode(), notification)
+        DaybookNotifications.post(context, DaybookNotifications.CHANNEL_PRAYER, prayerName.hashCode(),
+            "$prayerName prayer", "It is time for $prayerName · $time", "daybook://prayer")
     }
 }
 
@@ -104,7 +88,9 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
 
 class PrayerBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {\n            DaybookNotifications.createChannels(context)\n            DaybookIntegration.scheduleReconciliation(context)
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
+            DaybookNotifications.createChannels(context)
+            DaybookIntegration.scheduleReconciliation(context)
             PrayerReminderScheduler.schedule(context, PrayerSettingsStore.load(context))
             runCatching { CalendarReminderScheduler.scheduleAll(context, PlannerStorage.load(context)) }
         }

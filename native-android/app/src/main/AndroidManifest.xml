@@ -13,6 +13,11 @@
         android:theme="@style/DaybookAppTheme">
         <receiver android:name=".prayer.PrayerAlarmReceiver" android:exported="false" />
         <receiver android:name=".notifications.DismissNotificationReceiver" android:exported="false" />
+        <receiver android:name=".notifications.TaskReminderReceiver" android:exported="false" />
+        <receiver android:name=".widgets.DaybookHomeWidgetReceiver" android:exported="true" android:label="Daybook">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/daybook_widget_info" />
+        </receiver>
         <receiver android:name=".ui.CalendarReminderReceiver" android:exported="false" />
         <receiver android:name=".prayer.PrayerTimeChangeReceiver" android:enabled="true" android:exported="false">
             <intent-filter>
@@ -32,6 +37,30 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="daybook" android:host="task" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="daybook" android:host="task-reminder" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="daybook" android:host="calendar-reminder" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="daybook" android:host="focus" />
             </intent-filter>
         </activity>
     </application>

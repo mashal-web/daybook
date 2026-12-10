@@ -11,6 +11,7 @@ import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.mashal.daybook.MainActivity
+import com.mashal.daybook.notifications.DaybookNotifications
 import java.time.ZoneId
 
 private const val CALENDAR_CHANNEL_ID = "calendar_events"
@@ -74,24 +75,9 @@ class CalendarReminderReceiver : BroadcastReceiver() {
         val title = intent.getStringExtra("event_title") ?: return
         val date = intent.getStringExtra("event_date").orEmpty()
         val time = intent.getStringExtra("event_time").orEmpty()
-        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            manager.createNotificationChannel(
-                NotificationChannel(CALENDAR_CHANNEL_ID, "Calendar reminders", NotificationManager.IMPORTANCE_DEFAULT)
-            )
-        }
-        val openApp = PendingIntent.getActivity(
-            context, 310, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
         val whenText = if (time.isBlank()) date else "$date · $time"
-        val notification = NotificationCompat.Builder(context, CALENDAR_CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_menu_my_calendar)
-            .setContentTitle(title)
-            .setContentText("Upcoming event · $whenText")
-            .setContentIntent(openApp)
-            .setAutoCancel(true)
-            .build()
-        manager.notify(intent.getStringExtra("event_id")?.hashCode() ?: title.hashCode(), notification)
+        val id = intent.getStringExtra("event_id")?.hashCode() ?: title.hashCode()
+        DaybookNotifications.post(context, DaybookNotifications.CHANNEL_CALENDAR, id,
+            title, "Upcoming event · $whenText", "daybook://calendar-reminder")
     }
 }

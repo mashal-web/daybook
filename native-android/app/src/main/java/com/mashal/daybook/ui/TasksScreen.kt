@@ -44,6 +44,10 @@ import androidx.compose.ui.platform.LocalContext
 import com.mashal.daybook.DaybookApplication
 import com.mashal.daybook.data.tasks.RoomTaskRepository
 import com.mashal.daybook.data.tasks.Task
+import com.mashal.daybook.notifications.DaybookIntegration
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.hapticfeedback.LocalHapticFeedback
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -59,6 +63,8 @@ fun TasksScreen() {
         RoomTaskRepository(application.container.database)
     }
     val tasks by repository.observeTasks().collectAsState(initial = emptyList())
+    val haptics = LocalHapticFeedback.current
+    LaunchedEffect(tasks) { DaybookIntegration.requestReconciliation(context) }
     val scope = rememberCoroutineScope()
     var editingTask by remember { mutableStateOf<Task?>(null) }
     var showEditor by remember { mutableStateOf(false) }
@@ -138,6 +144,7 @@ fun TasksScreen() {
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 IconButton(onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     scope.launch {
                                         runCatching { repository.save(task.copy(completed = !task.completed)) }
                                             .onFailure { storageError = it.message ?: "Task could not be updated." }

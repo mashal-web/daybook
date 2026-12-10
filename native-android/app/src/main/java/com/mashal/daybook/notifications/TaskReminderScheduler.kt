@@ -1,0 +1,24 @@
+package com.mashal.daybook.notifications
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import com.mashal.daybook.database.TaskEntity
+object TaskReminderScheduler {
+ private const val PREFS="daybook_task_reminders";private const val IDS="scheduled_ids"
+ private fun ids(c:Context)=c.getSharedPreferences(PREFS,0).getStringSet(IDS,emptySet()).orEmpty().toMutableSet()
+ fun scheduleAll(c:Context,tasks:List<TaskEntity>){
+  val alarms=c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+  ids(c).forEach{ id->val p=PendingIntent.getBroadcast(c,id.hashCode(),Intent(c,TaskReminderReceiver::class.java).setData(Uri.parse("daybook://task-reminder/"+Uri.encode(id))),PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE);if(p!=null){alarms.cancel(p);p.cancel()} }
+  val next=mutableSetOf<String>()
+  if(DaybookNotifications.isEnabled(c,DaybookNotifications.CHANNEL_TASKS)) tasks.filter{!it.isCompleted&&it.dueAt!=null&&it.dueAt>System.currentTimeMillis()}.forEach{task->
+   val i=Intent(c,TaskReminderReceiver::class.java).setData(Uri.parse("daybook://task-reminder/"+Uri.encode(task.id))).putExtra("task_id",task.id).putExtra("task_title",task.title)
+   val p=PendingIntent.getBroadcast(c,task.id.hashCode(),i,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+   alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,task.dueAt!!,p);next.add(task.id)
+  }
+  c.getSharedPreferences(PREFS,0).edit().putStringSet(IDS,next).apply()
+ }
+}
+class TaskReminderReceiver:BroadcastReceiver(){override fun onReceive(c:Context,i:Intent){val id=i.getStringExtra("task_id")?:return;DaybookNotifications.post(c,DaybookNotifications.CHANNEL_TASKS,id.hashCode(),"Task due",i.getStringExtra("task_title")?:"Task due","daybook://task/$id")}}
