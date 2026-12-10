@@ -31,7 +31,7 @@ class FeatureRulesTest {
     @Test fun attendanceAndGpaUseWeightedCredits() {
         assertEquals(75, FeatureRules.attendancePercent(3, 4))
         val scale = listOf(FeatureRules.GradeBand(0.0, 0.0), FeatureRules.GradeBand(50.0, 2.0), FeatureRules.GradeBand(80.0, 4.0))
-        assertEquals(3.0, FeatureRules.calculateGpa(listOf(80.0 to 3.0, 50.0 to 1.0), scale), 0.0001)
+        assertEquals(3.5, FeatureRules.calculateGpa(listOf(80.0 to 3.0, 50.0 to 1.0), scale), 0.0001)
     }
 
     @Test fun focusSummaryUsesLocalCalendarDays() {

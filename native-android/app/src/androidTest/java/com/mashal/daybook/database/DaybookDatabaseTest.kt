@@ -1,5 +1,8 @@
 package com.mashal.daybook.database
 
+import com.mashal.daybook.data.tasks.RoomTaskRepository
+import com.mashal.daybook.data.tasks.Task
+
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import android.content.Context
@@ -61,6 +64,18 @@ class DaybookDatabaseTest {
         assertEquals(listOf(checkin), database.wellbeing().observeAll().first())
         database.waterIntake().upsert(WaterIntakeEntity("water-1", "2026-12-10", 500, 40L))
         assertEquals(500, database.waterIntake().findForDate("2026-12-10")?.amountMl)
+    }
+
+    @Test
+    fun repositoryRecordsCompletionAndUndoHistory() = runBlocking {
+        val repository = RoomTaskRepository(database.tasks(), database.taskCompletionHistory())
+        val task = Task("repository-task", "Persist task", "", false, "normal", null)
+        repository.save(task)
+        repository.save(task.copy(completed = true))
+        repository.save(task.copy(completed = false))
+        val history = database.taskCompletionHistory().observeForTask(task.id).first()
+        assertEquals(2, history.size)
+        assertEquals(setOf(true, false), history.map { it.completed }.toSet())
     }
 
     @Test
