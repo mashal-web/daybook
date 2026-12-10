@@ -10,7 +10,7 @@ import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.mashal.daybook.MainActivity
-import com.mashal.daybook.ui.CalendarReminderScheduler
+import com.mashal.daybook.notifications.DaybookIntegration\nimport com.mashal.daybook.notifications.DaybookNotifications\nimport com.mashal.daybook.ui.CalendarReminderScheduler
 import com.mashal.daybook.ui.PlannerStorage
 import com.mashal.daybook.R
 import java.time.LocalDate
@@ -104,7 +104,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
 
 class PrayerBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {\n            DaybookNotifications.createChannels(context)\n            DaybookIntegration.scheduleReconciliation(context)
             PrayerReminderScheduler.schedule(context, PrayerSettingsStore.load(context))
             runCatching { CalendarReminderScheduler.scheduleAll(context, PlannerStorage.load(context)) }
         }
