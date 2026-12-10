@@ -1,4 +1,4 @@
-name: Daybook Play Store AAB (signed release)
+name: Legacy Capacitor Play bundle (disabled — use native-android-release.yml)
 
 on:
   workflow_dispatch:
@@ -23,6 +23,7 @@ concurrency:
 
 jobs:
   release:
+    if: false # Prevent accidental publication of the legacy Capacitor/WebView app.
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
