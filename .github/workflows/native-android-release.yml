@@ -124,11 +124,17 @@ jobs:
       - name: Verify generated APK and AAB archives
         run: |
           set -euo pipefail
-          for artifact in \
-            native-android/app/build/outputs/apk/debug/app-debug.apk \
-            native-android/app/build/outputs/apk/release/app-release-unsigned.apk \
-            native-android/app/build/outputs/bundle/release/app-release.aab; do
-            if [ ! -s "$artifact" ]; then
+          DEBUG_APK="native-android/app/build/outputs/apk/debug/app-debug.apk"
+          RELEASE_DIR="native-android/app/build/outputs/apk/release"
+          RELEASE_APK=""
+          if [ -s "$RELEASE_DIR/app-release.apk" ]; then
+            RELEASE_APK="$RELEASE_DIR/app-release.apk"
+          elif [ -s "$RELEASE_DIR/app-release-unsigned.apk" ]; then
+            RELEASE_APK="$RELEASE_DIR/app-release-unsigned.apk"
+          fi
+          AAB="native-android/app/build/outputs/bundle/release/app-release.aab"
+          for artifact in "$DEBUG_APK" "$RELEASE_APK" "$AAB"; do
+            if [ -z "$artifact" ] || [ ! -s "$artifact" ]; then
               echo "::error::Expected build artifact missing or empty: $artifact"
               find native-android/app/build/outputs -maxdepth 5 -type f -print || true
               exit 1
