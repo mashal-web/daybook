@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Daybook</string>
+    <string name="privacy_policy_url">https://mashal-web.github.io/daybook/privacy-policy.html</string>
+</resources>
