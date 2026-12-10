@@ -75,6 +75,8 @@ With upload signing secrets configured, the release APK and AAB are signed with 
 
 Do not describe the app as fully production-approved until these checks are completed.
 
+The privacy-policy file has been updated on this release branch. Because the public GitHub Pages site may still be built from the default branch, merge/deploy this change before relying on the live URL for Play Console.
+
 ## Current Google Play policy checkpoints (10 December 2026)
 
 - New mobile apps and app updates must target Android 16 / API 36 or higher from 31 August 2026. Daybook's target SDK is 36; confirm the final merged manifest and Play Console validation before upload. Official policy: https://support.google.com/googleplay/android-developer/answer/11926878
