@@ -1,6 +1,9 @@
 package com.mashal.daybook.ui
 
 import android.content.Context
+import com.mashal.daybook.DaybookApplication
+import com.mashal.daybook.data.RoomFocusSessionRepository
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,6 +33,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -246,7 +251,11 @@ private fun FocusPanel(context: Context) {
     var dailyTarget by remember {
         mutableStateOf(PersonalStorage.get(context, "focus_daily_target").toFloatOrNull() ?: 60f)
     }
-    var sessions by remember { mutableStateOf(loadFocusSessions(context)) }
+    val application = context.applicationContext as DaybookApplication
+    val focusRepository = remember { RoomFocusSessionRepository(application.container.database.focusSessions()) }
+    val focusRows by focusRepository.observeAll().collectAsState(initial = emptyList())
+    val sessions = focusRows.map { FocusSession(it.id, it.startedAt, (it.durationSeconds / 60L).toInt(), it.note) }
+    val scope = rememberCoroutineScope()
 
     fun clearActiveSession() {
         preferences.edit()
@@ -272,8 +281,16 @@ private fun FocusPanel(context: Context) {
                 val completedDuration = preferences.getInt("focus_active_duration", duration.toInt())
                 val completedLabel = preferences.getString("focus_active_label", label).orEmpty()
                 if (started > 0L) {
-                    saveFocusSession(context, FocusSession(UUID.randomUUID().toString(), started, completedDuration, completedLabel))
-                    sessions = loadFocusSessions(context)
+                    scope.launch {
+                        runCatching {
+                            focusRepository.record(
+                                id = UUID.randomUUID().toString(),
+                                startedAt = started,
+                                endedAt = started + completedDuration * 60_000L,
+                                note = completedLabel
+                            )
+                        }
+                    }
                 }
                 clearActiveSession()
                 break

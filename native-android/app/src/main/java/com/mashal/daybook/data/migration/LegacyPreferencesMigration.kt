@@ -5,6 +5,7 @@ import androidx.room.withTransaction
 import com.mashal.daybook.database.CalendarEventEntity
 import com.mashal.daybook.database.DaybookDatabase
 import com.mashal.daybook.database.LegacyImportEntity
+import com.mashal.daybook.database.FocusSessionEntity
 import com.mashal.daybook.database.TaskEntity
 import com.mashal.daybook.settings.SettingsRepository
 import kotlinx.coroutines.Dispatchers
@@ -41,9 +42,11 @@ class LegacyPreferencesMigration(
         val local = context.getSharedPreferences("daybook_local_data", Context.MODE_PRIVATE)
         val tasks = parseTasks(local.getString("tasks_v1", null), now)
         val events = parseEvents(local.getString("planner_events_v1", null), now)
+        val focus = parseFocusSessions(context.getSharedPreferences("daybook_personal_v1", Context.MODE_PRIVATE).getString("focus_history", null))
         database.withTransaction {
             if (tasks != null) database.tasks().insertLegacy(tasks)
             if (events != null) database.events().insertLegacy(events)
+            focus?.forEach { database.focusSessions().insert(it) }
         }
 
         val profile = context.getSharedPreferences("daybook_profile_v1", Context.MODE_PRIVATE)
@@ -80,6 +83,23 @@ class LegacyPreferencesMigration(
                     dueAt = dueAt,
                     createdAt = now,
                     updatedAt = now
+                )
+            }
+        }.getOrNull()
+    }
+
+    private fun parseFocusSessions(raw: String?): List<FocusSessionEntity>? {
+        if (raw == null) return emptyList()
+        return runCatching {
+            val array = JSONArray(raw)
+            List(array.length()) { index ->
+                val item = array.getJSONObject(index)
+                val startedAt = item.getLong("startedAt")
+                val durationSeconds = item.getInt("durationMinutes").also { require(it > 0) } * 60L
+                FocusSessionEntity(
+                    id = item.getString("id"), startedAt = startedAt,
+                    endedAt = startedAt + durationSeconds * 1000L,
+                    durationSeconds = durationSeconds, note = item.optString("label")
                 )
             }
         }.getOrNull()

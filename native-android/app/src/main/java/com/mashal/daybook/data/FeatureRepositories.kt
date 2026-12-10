@@ -2,6 +2,8 @@ package com.mashal.daybook.data
 
 import com.mashal.daybook.database.AttendanceDao
 import com.mashal.daybook.database.AttendanceRecordEntity
+import com.mashal.daybook.database.FocusSessionDao
+import com.mashal.daybook.database.FocusSessionEntity
 import com.mashal.daybook.database.HabitCompletionDao
 import com.mashal.daybook.database.HabitCompletionEntity
 import com.mashal.daybook.database.SleepRecordDao
@@ -106,5 +108,16 @@ class RoomWaterRepository(private val dao: WaterIntakeDao) {
         require(amountMl >= 0)
         val previous = dao.findForDate(date.toString())
         dao.upsert(WaterIntakeEntity(previous?.id ?: "water:$date", date.toString(), amountMl, updatedAt))
+    }
+}
+
+class RoomFocusSessionRepository(private val dao: FocusSessionDao) {
+    fun observeAll(): Flow<List<FocusSessionEntity>> = dao.observeAll()
+    suspend fun record(id: String, startedAt: Long, endedAt: Long, note: String = "", projectId: String? = null): FocusSessionEntity {
+        require(id.isNotBlank() && endedAt > startedAt) { "A focus session must have a valid start and end." }
+        require(note.length <= 500)
+        val row = FocusSessionEntity(id, startedAt, endedAt, (endedAt - startedAt) / 1000L, note.trim(), projectId)
+        dao.insert(row)
+        return row
     }
 }

@@ -1,5 +1,6 @@
 package com.mashal.daybook.database
 
+import com.mashal.daybook.data.RoomFocusSessionRepository
 import com.mashal.daybook.data.RoomHabitRepository
 import com.mashal.daybook.data.RoomAttendanceRepository
 import com.mashal.daybook.data.RoomSleepRepository
@@ -87,6 +88,11 @@ class DaybookDatabaseTest {
     @Test
     fun featureRepositoriesValidateAndPersistUserEnteredRecords() = runBlocking {
         val date = java.time.LocalDate.parse("2026-12-10")
+        val focus = RoomFocusSessionRepository(database.focusSessions())
+        val savedFocus = focus.record("focus-repo-1", 1_000L, 61_000L, "Math")
+        assertEquals(60L, savedFocus.durationSeconds)
+        assertEquals(1, focus.observeAll().first().size)
+
         val habits = RoomHabitRepository(database.habitCompletions())
         database.habits().upsert(HabitEntity("repo-habit", "Read", createdAt = 1L, updatedAt = 1L))
         habits.setCompleted("repo-habit", date, true, 100L)
