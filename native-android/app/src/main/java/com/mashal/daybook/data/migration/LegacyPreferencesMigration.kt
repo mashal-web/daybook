@@ -52,7 +52,7 @@ class LegacyPreferencesMigration(
         val profile = context.getSharedPreferences("daybook_profile_v1", Context.MODE_PRIVATE)
         profile.getString("display_name", null)?.let { settings.setDisplayName(it) }
         if (profile.contains("dark_theme")) settings.setDarkTheme(profile.getBoolean("dark_theme", false))
-        settings.markLegacyMigration("shared-preferences-snapshot-v1")
+        settings.markLegacyMigration("shared-preferences-snapshot-v2")
 
         MigrationReport(
             sourceFiles = files.size,

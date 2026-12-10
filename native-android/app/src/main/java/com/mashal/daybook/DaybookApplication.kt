@@ -15,7 +15,7 @@ class DaybookApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         scope.launch {
-            if (container.settings.migrationVersion.first() != "shared-preferences-snapshot-v1") {
+            if (container.settings.migrationVersion.first() != "shared-preferences-snapshot-v2") {
                 runCatching { container.legacyMigration.snapshot() }
             }
         }
