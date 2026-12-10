@@ -503,7 +503,6 @@ abstract class DaybookDatabase : RoomDatabase() {
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_task_completion_history_completedAt ON task_completion_history(completedAt)")
             }
         }
-    }
 
         val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
             override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
@@ -537,6 +536,8 @@ abstract class DaybookDatabase : RoomDatabase() {
                 db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_water_intake_localDate ON water_intake(localDate)")
             }
         }
+    }
+
     @Transaction
     open suspend fun replaceLegacySnapshot(values: List<LegacyImportEntity>) {
         legacyImports().insertAll(values)
