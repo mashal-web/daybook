@@ -4,6 +4,21 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+val releaseStorePath = providers.environmentVariable("DAYBOOK_UPLOAD_KEYSTORE_PATH").orNull
+val releaseStorePassword = providers.environmentVariable("DAYBOOK_UPLOAD_KEYSTORE_PASSWORD").orNull
+val releaseKeyAlias = providers.environmentVariable("DAYBOOK_UPLOAD_KEY_ALIAS").orNull
+val releaseKeyPassword = providers.environmentVariable("DAYBOOK_UPLOAD_KEY_PASSWORD").orNull
+val releaseSigningValues = listOf(releaseStorePath, releaseStorePassword, releaseKeyAlias, releaseKeyPassword)
+val releaseSigningConfigured = releaseSigningValues.all { !it.isNullOrBlank() }
+if (releaseSigningValues.any { !it.isNullOrBlank() } && !releaseSigningConfigured) {
+    throw GradleException("Release signing is partially configured. Supply all four DAYBOOK_UPLOAD_* environment variables or none.")
+}
+
+val configuredVersionCode = providers.gradleProperty("daybookVersionCode").orElse("1").get().toInt()
+val configuredVersionName = providers.gradleProperty("daybookVersionName").orElse("1.0.0").get()
+require(configuredVersionCode > 0) { "daybookVersionCode must be a positive integer." }
+require(configuredVersionName.isNotBlank()) { "daybookVersionName must not be blank." }
+
 android {
     namespace = "com.mashal.daybook"
     compileSdk = 36
@@ -12,9 +27,36 @@ android {
         applicationId = "com.mashal.daybook"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = configuredVersionCode
+        versionName = configuredVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        if (releaseSigningConfigured) {
+            create("release") {
+                storeFile = file(releaseStorePath!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            isDebuggable = false
+            isJniDebuggable = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            if (releaseSigningConfigured) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
     }
 
     buildFeatures { compose = true }
