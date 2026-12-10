@@ -12,6 +12,7 @@
         android:supportsRtl="true"
         android:theme="@style/DaybookAppTheme">
         <receiver android:name=".prayer.PrayerAlarmReceiver" android:exported="false" />
+        <receiver android:name=".notifications.DismissNotificationReceiver" android:exported="false" />
         <receiver android:name=".ui.CalendarReminderReceiver" android:exported="false" />
         <receiver android:name=".prayer.PrayerTimeChangeReceiver" android:enabled="true" android:exported="false">
             <intent-filter>
