@@ -1,5 +1,11 @@
 package com.mashal.daybook.database
 
+import com.mashal.daybook.data.RoomHabitRepository
+import com.mashal.daybook.data.RoomAttendanceRepository
+import com.mashal.daybook.data.RoomSleepRepository
+import com.mashal.daybook.data.RoomStudyRepository
+import com.mashal.daybook.data.RoomWaterRepository
+import com.mashal.daybook.data.RoomWellbeingRepository
 import com.mashal.daybook.data.tasks.RoomTaskRepository
 import com.mashal.daybook.data.tasks.Task
 
@@ -76,6 +82,37 @@ class DaybookDatabaseTest {
         val history = database.taskCompletionHistory().observeForTask(task.id).first()
         assertEquals(2, history.size)
         assertEquals(setOf(true, false), history.map { it.completed }.toSet())
+    }
+
+    @Test
+    fun featureRepositoriesValidateAndPersistUserEnteredRecords() = runBlocking {
+        val date = java.time.LocalDate.parse("2026-12-10")
+        val habits = RoomHabitRepository(database.habitCompletions())
+        database.habits().upsert(HabitEntity("repo-habit", "Read", createdAt = 1L, updatedAt = 1L))
+        habits.setCompleted("repo-habit", date, true, 100L)
+        habits.setCompleted("repo-habit", date, true, 101L)
+        assertEquals(1, database.habitCompletions().observeForHabit("repo-habit").first().size)
+
+        database.courses().upsert(CourseEntity("repo-course", "Physics", createdAt = 1L, updatedAt = 1L))
+        val attendance = RoomAttendanceRepository(database.attendance())
+        attendance.mark("repo-course", date, true)
+        assertEquals(true, database.attendance().observeForCourse("repo-course").first().single().attended)
+
+        val studies = RoomStudyRepository(database.studySessions())
+        val study = studies.record("repo-course", null, "Revision", 1_000L, 3_601_000L)
+        assertEquals(3600L, study.durationSeconds)
+
+        val sleep = RoomSleepRepository(database.sleepRecords())
+        assertEquals(480L, (sleep.record(1_000L, 28_801_000L, "Asia/Karachi").sleepEndedAt -
+            sleep.record(1_000L, 28_801_000L, "Asia/Karachi").sleepStartedAt) / 60_000L)
+
+        val wellbeing = RoomWellbeingRepository(database.wellbeing())
+        wellbeing.checkIn(200L, 4, 3)
+        assertEquals(1, database.wellbeing().observeAll().first().size)
+
+        val water = RoomWaterRepository(database.waterIntake())
+        assertEquals(750, water.add(date, 250))
+        assertEquals(750, water.add(date, 500))
     }
 
     @Test
