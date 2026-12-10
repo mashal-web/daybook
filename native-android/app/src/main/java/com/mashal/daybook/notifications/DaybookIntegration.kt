@@ -4,6 +4,7 @@ import android.content.Intent
 import android.provider.CalendarContract
 import androidx.work.*
 import com.mashal.daybook.widgets.DaybookHomeWidget
+import androidx.glance.appwidget.updateAll
 import java.util.concurrent.TimeUnit
 object DaybookIntegration {
  private const val WORK="daybook-reminder-widget-reconciliation"

@@ -8,6 +8,7 @@ import com.mashal.daybook.prayer.PrayerSettingsStore
 import com.mashal.daybook.ui.CalendarReminderScheduler
 import com.mashal.daybook.ui.PlannerStorage
 import com.mashal.daybook.widgets.DaybookHomeWidget
+import androidx.glance.appwidget.updateAll
 import kotlinx.coroutines.flow.first
 class DaybookRescheduleWorker(c:Context,p:WorkerParameters):CoroutineWorker(c,p){
  override suspend fun doWork():Result=runCatching{
