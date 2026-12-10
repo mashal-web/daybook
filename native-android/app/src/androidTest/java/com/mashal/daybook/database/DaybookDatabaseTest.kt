@@ -41,6 +41,29 @@ class DaybookDatabaseTest {
     }
 
     @Test
+    fun habitStudyAttendanceAndWellbeingRecordsPersist() = runBlocking {
+        database.habits().upsert(HabitEntity("habit-1", "Read", createdAt = 1L, updatedAt = 1L))
+        val habit = HabitCompletionEntity("habit-day-1", "habit-1", "2026-12-10", 2L)
+        database.habitCompletions().upsert(habit)
+        assertEquals(listOf(habit), database.habitCompletions().observeForHabit("habit-1").first())
+
+        database.courses().upsert(CourseEntity("course-1", "Mathematics", createdAt = 1L, updatedAt = 1L))
+        val attendance = AttendanceRecordEntity("attendance-1", "course-1", "2026-12-10", true)
+        database.attendance().upsert(attendance)
+        assertEquals(listOf(attendance), database.attendance().observeForCourse("course-1").first())
+
+        val sleep = SleepRecordEntity("sleep-1", 10L, 20L, "Asia/Karachi")
+        database.sleepRecords().upsert(sleep)
+        assertEquals(listOf(sleep), database.sleepRecords().observeAll().first())
+
+        val checkin = WellbeingCheckInEntity("checkin-1", 30L, 4, 3)
+        database.wellbeing().upsert(checkin)
+        assertEquals(listOf(checkin), database.wellbeing().observeAll().first())
+        database.waterIntake().upsert(WaterIntakeEntity("water-1", "2026-12-10", 500, 40L))
+        assertEquals(500, database.waterIntake().findForDate("2026-12-10")?.amountMl)
+    }
+
+    @Test
     fun taskRecordsCanBeInsertedObservedAndUpdated() = runBlocking {
         val task = TaskEntity(
             id = "room-task-1",

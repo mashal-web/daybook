@@ -170,6 +170,77 @@ data class AssessmentEntity(
     val updatedAt: Long
 )
 
+
+@Entity(
+    tableName = "habit_completions",
+    foreignKeys = [ForeignKey(entity = HabitEntity::class, parentColumns = ["id"], childColumns = ["habitId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("habitId"), Index(value = ["habitId", "localDate"], unique = true)]
+)
+data class HabitCompletionEntity(
+    @PrimaryKey val id: String,
+    val habitId: String,
+    val localDate: String,
+    val completedAt: Long
+)
+
+@Entity(
+    tableName = "study_sessions",
+    foreignKeys = [
+        ForeignKey(entity = CourseEntity::class, parentColumns = ["id"], childColumns = ["courseId"], onDelete = ForeignKey.SET_NULL),
+        ForeignKey(entity = FocusSessionEntity::class, parentColumns = ["id"], childColumns = ["focusSessionId"], onDelete = ForeignKey.SET_NULL)
+    ],
+    indices = [Index("courseId"), Index("startedAt"), Index(value = ["focusSessionId"], unique = true)]
+)
+data class StudySessionEntity(
+    @PrimaryKey val id: String,
+    val courseId: String?,
+    val focusSessionId: String?,
+    val title: String,
+    val startedAt: Long,
+    val endedAt: Long,
+    val durationSeconds: Long,
+    val note: String = ""
+)
+
+@Entity(
+    tableName = "attendance_records",
+    foreignKeys = [ForeignKey(entity = CourseEntity::class, parentColumns = ["id"], childColumns = ["courseId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("courseId"), Index(value = ["courseId", "classDate"], unique = true)]
+)
+data class AttendanceRecordEntity(
+    @PrimaryKey val id: String,
+    val courseId: String,
+    val classDate: String,
+    val attended: Boolean,
+    val note: String = ""
+)
+
+@Entity(tableName = "sleep_records", indices = [Index("sleepStartedAt"), Index("sleepEndedAt")])
+data class SleepRecordEntity(
+    @PrimaryKey val id: String,
+    val sleepStartedAt: Long,
+    val sleepEndedAt: Long,
+    val timezone: String,
+    val note: String = ""
+)
+
+@Entity(tableName = "wellbeing_checkins", indices = [Index("recordedAt")])
+data class WellbeingCheckInEntity(
+    @PrimaryKey val id: String,
+    val recordedAt: Long,
+    val mood: Int,
+    val energy: Int,
+    val note: String = ""
+)
+
+@Entity(tableName = "water_intake", indices = [Index(value = ["localDate"], unique = true)])
+data class WaterIntakeEntity(
+    @PrimaryKey val id: String,
+    val localDate: String,
+    val amountMl: Int,
+    val updatedAt: Long
+)
+
 @Entity(tableName = "academic_records", indices = [Index("courseId"), Index("recordedAt")])
 data class AcademicRecordEntity(
     @PrimaryKey val id: String,
@@ -317,6 +388,61 @@ interface AcademicRecordDao {
     suspend fun upsert(value: AcademicRecordEntity)
 }
 
+
+@Dao
+interface HabitCompletionDao {
+    @Query("SELECT * FROM habit_completions WHERE habitId = :habitId ORDER BY localDate DESC")
+    fun observeForHabit(habitId: String): Flow<List<HabitCompletionEntity>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(value: HabitCompletionEntity)
+    @Query("DELETE FROM habit_completions WHERE habitId = :habitId AND localDate = :date")
+    suspend fun deleteForDate(habitId: String, date: String)
+}
+
+@Dao
+interface StudySessionDao {
+    @Query("SELECT * FROM study_sessions ORDER BY startedAt DESC")
+    fun observeAll(): Flow<List<StudySessionEntity>>
+    @Query("SELECT * FROM study_sessions WHERE courseId = :courseId ORDER BY startedAt DESC")
+    fun observeForCourse(courseId: String): Flow<List<StudySessionEntity>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(value: StudySessionEntity)
+    @Query("DELETE FROM study_sessions WHERE id = :id")
+    suspend fun delete(id: String)
+}
+
+@Dao
+interface AttendanceDao {
+    @Query("SELECT * FROM attendance_records WHERE courseId = :courseId ORDER BY classDate DESC")
+    fun observeForCourse(courseId: String): Flow<List<AttendanceRecordEntity>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(value: AttendanceRecordEntity)
+}
+
+@Dao
+interface SleepRecordDao {
+    @Query("SELECT * FROM sleep_records ORDER BY sleepStartedAt DESC")
+    fun observeAll(): Flow<List<SleepRecordEntity>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(value: SleepRecordEntity)
+}
+
+@Dao
+interface WellbeingDao {
+    @Query("SELECT * FROM wellbeing_checkins ORDER BY recordedAt DESC")
+    fun observeAll(): Flow<List<WellbeingCheckInEntity>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(value: WellbeingCheckInEntity)
+}
+
+@Dao
+interface WaterIntakeDao {
+    @Query("SELECT * FROM water_intake WHERE localDate = :date LIMIT 1")
+    suspend fun findForDate(date: String): WaterIntakeEntity?
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(value: WaterIntakeEntity)
+}
+
 @Dao
 interface LegacyImportDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
@@ -333,9 +459,11 @@ interface LegacyImportDao {
         HabitEntity::class, RoutineEntity::class, FocusSessionEntity::class,
         BudgetTransactionEntity::class, AccountEntity::class, CategoryEntity::class,
         SavingsGoalEntity::class, AssessmentEntity::class, AcademicRecordEntity::class,
+        HabitCompletionEntity::class, StudySessionEntity::class, AttendanceRecordEntity::class,
+        SleepRecordEntity::class, WellbeingCheckInEntity::class, WaterIntakeEntity::class,
         LegacyImportEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 abstract class DaybookDatabase : RoomDatabase() {
@@ -354,6 +482,12 @@ abstract class DaybookDatabase : RoomDatabase() {
     abstract fun assessments(): AssessmentDao
     abstract fun academicRecords(): AcademicRecordDao
     abstract fun legacyImports(): LegacyImportDao
+    abstract fun habitCompletions(): HabitCompletionDao
+    abstract fun studySessions(): StudySessionDao
+    abstract fun attendance(): AttendanceDao
+    abstract fun sleepRecords(): SleepRecordDao
+    abstract fun wellbeing(): WellbeingDao
+    abstract fun waterIntake(): WaterIntakeDao
 
     companion object {
         val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
@@ -371,6 +505,38 @@ abstract class DaybookDatabase : RoomDatabase() {
         }
     }
 
+        val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("""CREATE TABLE IF NOT EXISTS habit_completions (
+                    id TEXT NOT NULL PRIMARY KEY, habitId TEXT NOT NULL, localDate TEXT NOT NULL, completedAt INTEGER NOT NULL,
+                    FOREIGN KEY(habitId) REFERENCES habits(id) ON UPDATE NO ACTION ON DELETE CASCADE)""")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_habit_completions_habitId ON habit_completions(habitId)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_habit_completions_habitId_localDate ON habit_completions(habitId, localDate)")
+                db.execSQL("""CREATE TABLE IF NOT EXISTS study_sessions (
+                    id TEXT NOT NULL PRIMARY KEY, courseId TEXT, focusSessionId TEXT, title TEXT NOT NULL,
+                    startedAt INTEGER NOT NULL, endedAt INTEGER NOT NULL, durationSeconds INTEGER NOT NULL, note TEXT NOT NULL,
+                    FOREIGN KEY(courseId) REFERENCES courses(id) ON UPDATE NO ACTION ON DELETE SET NULL,
+                    FOREIGN KEY(focusSessionId) REFERENCES focus_sessions(id) ON UPDATE NO ACTION ON DELETE SET NULL)""")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_study_sessions_courseId ON study_sessions(courseId)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_study_sessions_startedAt ON study_sessions(startedAt)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_study_sessions_focusSessionId ON study_sessions(focusSessionId)")
+                db.execSQL("""CREATE TABLE IF NOT EXISTS attendance_records (
+                    id TEXT NOT NULL PRIMARY KEY, courseId TEXT NOT NULL, classDate TEXT NOT NULL, attended INTEGER NOT NULL, note TEXT NOT NULL,
+                    FOREIGN KEY(courseId) REFERENCES courses(id) ON UPDATE NO ACTION ON DELETE CASCADE)""")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_attendance_records_courseId ON attendance_records(courseId)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_attendance_records_courseId_classDate ON attendance_records(courseId, classDate)")
+                db.execSQL("""CREATE TABLE IF NOT EXISTS sleep_records (
+                    id TEXT NOT NULL PRIMARY KEY, sleepStartedAt INTEGER NOT NULL, sleepEndedAt INTEGER NOT NULL, timezone TEXT NOT NULL, note TEXT NOT NULL)""")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_sleep_records_sleepStartedAt ON sleep_records(sleepStartedAt)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_sleep_records_sleepEndedAt ON sleep_records(sleepEndedAt)")
+                db.execSQL("""CREATE TABLE IF NOT EXISTS wellbeing_checkins (
+                    id TEXT NOT NULL PRIMARY KEY, recordedAt INTEGER NOT NULL, mood INTEGER NOT NULL, energy INTEGER NOT NULL, note TEXT NOT NULL)""")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_wellbeing_checkins_recordedAt ON wellbeing_checkins(recordedAt)")
+                db.execSQL("""CREATE TABLE IF NOT EXISTS water_intake (
+                    id TEXT NOT NULL PRIMARY KEY, localDate TEXT NOT NULL, amountMl INTEGER NOT NULL, updatedAt INTEGER NOT NULL)""")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_water_intake_localDate ON water_intake(localDate)")
+            }
+        }
     @Transaction
     open suspend fun replaceLegacySnapshot(values: List<LegacyImportEntity>) {
         legacyImports().insertAll(values)
