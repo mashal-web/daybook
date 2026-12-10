@@ -40,6 +40,7 @@ import com.mashal.daybook.database.FocusSessionEntity
 import com.mashal.daybook.ui.theme.DaybookTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collect
 import org.json.JSONArray
 import java.time.LocalDate
 import java.time.LocalTime
@@ -556,7 +557,7 @@ private fun ProfileHub(
             ScreenHeading("Profile", "Your account and Daybook preferences.")
             Surface(color = Panel, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Box(Modifier.size(54.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Violet, Color(0xFF5141A2))), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(54.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Violet, Color(0xFF5141A2)))), contentAlignment = Alignment.Center {
                         Text(name.firstOrNull()?.uppercase() ?: "D", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                     }
                     Column(Modifier.weight(1f)) {
@@ -569,7 +570,7 @@ private fun ProfileHub(
         }
         item { ProfileAction("Appearance", if (dark) "Dark navy · Violet accents" else "Light appearance", Icons.Outlined.DarkMode, onTheme) }
         item { ProfileAction("Notifications", "In-app notification status", Icons.Outlined.Notifications, onNotifications) }
-        item { ProfileAction("Prayer settings", "Prayer times, calculation and reminders", Icons.Outlined.Mosque, onPersonal) }
+        item { ProfileAction("Prayer settings", "Prayer times, calculation and reminders", Icons.Outlined.AccessTime, onPersonal) }
         item { ProfileAction("Preferences", "Language, week and personal defaults", Icons.Outlined.Tune, onPersonal) }
         item { ProfileAction("Projects and courses", "Manage your workspace", Icons.Outlined.FolderOpen, onWorkspace) }
         item { ProfileAction("Backup and restore", "Protect or restore your records", Icons.Outlined.Backup, onBackup) }
