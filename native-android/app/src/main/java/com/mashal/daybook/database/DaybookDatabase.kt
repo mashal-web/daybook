@@ -345,6 +345,8 @@ interface FocusSessionDao {
     fun observeAll(): Flow<List<FocusSessionEntity>>
     @Query("SELECT COALESCE(SUM(durationSeconds), 0) FROM focus_sessions WHERE startedAt >= :rangeStart AND startedAt < :rangeEnd")
     suspend fun totalDurationInRange(rangeStart: Long, rangeEnd: Long): Long
+    @Query("SELECT COALESCE(SUM(durationSeconds), 0) FROM focus_sessions WHERE startedAt >= :rangeStart AND startedAt < :rangeEnd")
+    fun observeTotalDurationInRange(rangeStart: Long, rangeEnd: Long): Flow<Long>
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(value: FocusSessionEntity)
     @Query("DELETE FROM focus_sessions")
