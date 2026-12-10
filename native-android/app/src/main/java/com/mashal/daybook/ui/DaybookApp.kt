@@ -557,7 +557,7 @@ private fun ProfileHub(
             ScreenHeading("Profile", "Your account and Daybook preferences.")
             Surface(color = Panel, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Box(Modifier.size(54.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Violet, Color(0xFF5141A2)))), contentAlignment = Alignment.Center {
+                    Box(Modifier.size(54.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Violet, Color(0xFF5141A2)))), contentAlignment = Alignment.Center) {
                         Text(name.firstOrNull()?.uppercase() ?: "D", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                     }
                     Column(Modifier.weight(1f)) {
