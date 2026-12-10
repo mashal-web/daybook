@@ -88,7 +88,7 @@ fun PlannerScreen() {
 
     fun persist(): Boolean {
         if (storageError != null) return false
-        return runCatching { PlannerStorage.save(context, events.toList()) }
+        return runCatching { PlannerStorage.save(context, events.toList()); DaybookIntegration.requestReconciliation(context) }
             .onFailure { storageError = it.message ?: "Calendar data could not be saved." }.isSuccess
     }
 

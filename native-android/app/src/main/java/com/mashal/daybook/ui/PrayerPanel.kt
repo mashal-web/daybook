@@ -44,6 +44,7 @@ import com.mashal.daybook.prayer.PrayerLocations
 import com.mashal.daybook.prayer.PrayerSettings
 import com.mashal.daybook.prayer.PrayerSettingsStore
 import com.mashal.daybook.prayer.PrayerReminderScheduler
+import com.mashal.daybook.notifications.DaybookIntegration
 import com.mashal.daybook.prayer.DevicePrayerLocation
 import kotlinx.coroutines.delay
 import java.time.LocalDate
@@ -60,6 +61,7 @@ fun AutomaticPrayerPanel(modifier: Modifier = Modifier) {
         settings = next
         PrayerSettingsStore.save(context, next)
         PrayerReminderScheduler.schedule(context, next)
+        DaybookIntegration.requestReconciliation(context)
     }
 
     var locationMenu by remember { mutableStateOf(false) }

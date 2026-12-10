@@ -28,12 +28,14 @@ import com.mashal.daybook.prayer.PrayerCalculator
 import com.mashal.daybook.prayer.PrayerSettingsStore
 import com.mashal.daybook.ui.PlannerStorage
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.ZoneId
 
 enum class DaybookWidgetKind { TASKS, TIMETABLE, PRAYER, FOCUS, PROGRESS }
 
-class DaybookDataWidget(private val kind: DaybookWidgetKind) : GlanceAppWidget() {
+open class DaybookDataWidget(protected val kind: DaybookWidgetKind) : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val app = context.applicationContext as DaybookApplication
         val database = app.container.database
@@ -41,16 +43,19 @@ class DaybookDataWidget(private val kind: DaybookWidgetKind) : GlanceAppWidget()
         val zone = ZoneId.systemDefault()
         val dayStart = today.atStartOfDay(zone).toInstant().toEpochMilli()
         val dayEnd = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-        val tasks = database.tasks().observeAll().first().filter { task ->
-            task.dueAt == null || (task.dueAt >= dayStart && task.dueAt < dayEnd)
+        val (tasks, focusMinutes) = withContext(Dispatchers.IO) {
+            val taskRows = database.tasks().observeAll().first().filter { task ->
+                task.dueAt == null || (task.dueAt >= dayStart && task.dueAt < dayEnd)
+            }
+            val minutes = database.focusSessions().observeAll().first()
+                .filter { it.startedAt >= dayStart && it.startedAt < dayEnd }
+                .sumOf { it.durationSeconds } / 60
+            taskRows to minutes
         }
         val pendingTasks = tasks.filterNot { it.isCompleted }.take(5)
         val done = tasks.count { it.isCompleted }
         val events = PlannerStorage.load(context).filter { it.date == today.toString() }
             .sortedBy { it.startTime }.take(5)
-        val focusMinutes = database.focusSessions().observeAll().first()
-            .filter { it.startedAt >= dayStart && it.startedAt < dayEnd }
-            .sumOf { it.durationSeconds } / 60
         val prayerSettings = PrayerSettingsStore.load(context)
         val now = System.currentTimeMillis()
         val nextPrayer = PrayerCalculator.nextPrayer(PrayerCalculator.calculate(today, prayerSettings), now)
@@ -107,18 +112,24 @@ private fun WidgetSurface(title: String, lines: List<String>) {
     }
 }
 
+class TasksDaybookWidget : DaybookDataWidget(DaybookWidgetKind.TASKS)
+class TimetableDaybookWidget : DaybookDataWidget(DaybookWidgetKind.TIMETABLE)
+class PrayerDaybookWidget : DaybookDataWidget(DaybookWidgetKind.PRAYER)
+class FocusDaybookWidget : DaybookDataWidget(DaybookWidgetKind.FOCUS)
+class ProgressDaybookWidget : DaybookDataWidget(DaybookWidgetKind.PROGRESS)
+
 class TasksWidgetReceiver : GlanceAppWidgetReceiver() {
-    override val glanceAppWidget: GlanceAppWidget = DaybookDataWidget(DaybookWidgetKind.TASKS)
+    override val glanceAppWidget: GlanceAppWidget = TasksDaybookWidget()
 }
 class TimetableWidgetReceiver : GlanceAppWidgetReceiver() {
-    override val glanceAppWidget: GlanceAppWidget = DaybookDataWidget(DaybookWidgetKind.TIMETABLE)
+    override val glanceAppWidget: GlanceAppWidget = TimetableDaybookWidget()
 }
 class PrayerWidgetReceiver : GlanceAppWidgetReceiver() {
-    override val glanceAppWidget: GlanceAppWidget = DaybookDataWidget(DaybookWidgetKind.PRAYER)
+    override val glanceAppWidget: GlanceAppWidget = PrayerDaybookWidget()
 }
 class FocusWidgetReceiver : GlanceAppWidgetReceiver() {
-    override val glanceAppWidget: GlanceAppWidget = DaybookDataWidget(DaybookWidgetKind.FOCUS)
+    override val glanceAppWidget: GlanceAppWidget = FocusDaybookWidget()
 }
 class ProgressWidgetReceiver : GlanceAppWidgetReceiver() {
-    override val glanceAppWidget: GlanceAppWidget = DaybookDataWidget(DaybookWidgetKind.PROGRESS)
+    override val glanceAppWidget: GlanceAppWidget = ProgressDaybookWidget()
 }

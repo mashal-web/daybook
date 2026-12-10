@@ -92,6 +92,7 @@ fun DaybookApp() {
             "calendar-reminder" -> nav.navigate("planner")
             "focus" -> nav.navigate("focus")
             "prayer" -> nav.navigate("personal/prayer")
+            "prayer" -> nav.navigate("personal/prayer")
         }
     }
 

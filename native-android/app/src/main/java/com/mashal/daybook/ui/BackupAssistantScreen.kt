@@ -209,6 +209,16 @@ internal object DaybookBackup {
         val version = root.optInt("version", -1)
         require(version in 1..VERSION) { "This backup version is not supported." }
         val decodedPreferences = decodePreferences(root, version)
+        val legacyPayload = if (version < 5) {
+            val local = decodedPreferences["daybook_local_data"].orEmpty()
+            val personal = decodedPreferences["daybook_personal_v1"].orEmpty()
+            val tasksRaw = local["tasks_v1"] as? String
+            val eventsRaw = local["planner_events_v1"] as? String
+            val focusRaw = personal["focus_history"] as? String
+            (context.applicationContext as DaybookApplication).container.legacyMigration
+                .validateLegacyBackupPayload(tasksRaw, eventsRaw, focusRaw)
+            Triple(tasksRaw, eventsRaw, focusRaw)
+        } else null
         if (version >= 5) {
             validateDatabase(database(context), root)
             restoreDatabase(context, root)
@@ -228,6 +238,10 @@ internal object DaybookBackup {
                 }
             }
             check(editor.commit()) { "Could not restore preference store $file." }
+        }
+        legacyPayload?.let { (tasksRaw, eventsRaw, focusRaw) ->
+            (context.applicationContext as DaybookApplication).container.legacyMigration
+                .restoreLegacyBackup(tasksRaw, eventsRaw, focusRaw)
         }
     }
 }

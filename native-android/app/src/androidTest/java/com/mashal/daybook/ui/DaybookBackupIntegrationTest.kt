@@ -7,6 +7,8 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.json.JSONArray
+import org.json.JSONObject
 
 class DaybookBackupIntegrationTest {
     @Test
@@ -34,4 +36,32 @@ class DaybookBackupIntegrationTest {
         assertEquals(task, db.tasks().findById(task.id))
         db.tasks().delete(task.id)
     }
+    @Test
+    fun versionFourBackupRehydratesLegacyTaskRecords() = runBlocking {
+        val app = ApplicationProvider.getApplicationContext<DaybookApplication>()
+        val db = app.container.database
+        val previous = TaskEntity("legacy-before-restore", "Old local task", createdAt = 1L, updatedAt = 1L)
+        db.tasks().upsert(previous)
+        val legacyTasks = JSONArray().put(JSONObject()
+            .put("id", "legacy-restored-task")
+            .put("title", "Restored legacy task")
+            .put("notes", "Imported from v4 preferences")
+            .put("completed", false)
+            .put("dueDate", ""))
+        val preferences = JSONObject()
+            .put("daybook_local_data", JSONObject().put("tasks_v1", legacyTasks.toString()).put("planner_events_v1", "[]"))
+            .put("daybook_personal_v1", JSONObject())
+            .put("daybook_profile_v1", JSONObject())
+            .put("daybook_budget_v1", JSONObject())
+            .put("daybook_prayer_v1", JSONObject())
+        val raw = JSONObject().put("format", "daybook-backup").put("version", 4)
+            .put("preferences", preferences).toString()
+
+        DaybookBackup.restore(app, raw)
+
+        assertEquals(null, db.tasks().findById(previous.id))
+        assertEquals("Restored legacy task", db.tasks().findById("legacy-restored-task")?.title)
+        db.tasks().delete("legacy-restored-task")
+    }
+
 }

@@ -17,6 +17,8 @@
 - Version 5 JSON backup includes all Room tables and supported local preference stores. The export reads a consistent Room transaction; restore validates the payload and schema before replacing Room rows in a single Room transaction. Versions 1–4 remain importable.
 - Local-first privacy: no cloud sync, analytics, network permission or embedded API keys. Android automatic backup is disabled. No secrets are stored in preference files.
 
+See [PRIVACY.md](PRIVACY.md) for storage, permissions, sharing and backup details.
+
 ## Platform behavior and guarantees
 
 - AlarmManager reminders use `setAndAllowWhileIdle`; exact alarm access is not requested and exact delivery is not promised.
