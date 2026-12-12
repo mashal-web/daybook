@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -51,7 +52,6 @@ import org.json.JSONArray
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import java.util.UUID
 
 private val Ink = Color(0xFF080B18)
@@ -79,6 +79,7 @@ private data class HubItem(val title: String, val detail: String, val icon: andr
 fun DaybookApp() {
     val nav = rememberNavController()
     val context = LocalContext.current
+    val locale = LocalLocale.current.platformLocale
     val profile = remember { context.getSharedPreferences("daybook_profile_v1", Context.MODE_PRIVATE) }
     val systemDark = isSystemInDarkTheme()
     var themeMode by remember { mutableStateOf(profile.getString("theme_mode", if (profile.contains("dark_theme")) { if (profile.getBoolean("dark_theme", true)) "dark" else "light" } else "system") ?: "system") }
@@ -274,7 +275,7 @@ private fun HomeDashboard(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Today's plan", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                    Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.getDefault())), color = Muted, fontSize = 11.sp)
+                    Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM", locale)), color = Muted, fontSize = 11.sp)
                 }
                 TextButton(onClick = onPlanner) { Text("See calendar", color = VioletBright) }
             }
