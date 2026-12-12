@@ -30,6 +30,7 @@ import androidx.core.content.ContextCompat
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -40,7 +41,6 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
-import java.util.Locale
 import java.util.UUID
 import com.mashal.daybook.notifications.DaybookIntegration
 
@@ -77,6 +77,7 @@ internal object PlannerStorage {
 @Composable
 fun PlannerScreen() {
     val context = LocalContext.current
+    val locale = LocalLocale.current.platformLocale
     val initialLoad = remember { runCatching { PlannerStorage.load(context) } }
     val events = remember { mutableStateListOf<PlannerEvent>().apply { initialLoad.getOrNull()?.let(::addAll) } }
     var storageError by remember { mutableStateOf(initialLoad.exceptionOrNull()?.message) }
@@ -102,7 +103,7 @@ fun PlannerScreen() {
         CalendarViewMode.DAY -> emptyList()
     }
     val selectedEvents = orderedEvents.filter { it.date == selectedDate.toString() }
-    val monthTitle = visibleMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()))
+    val monthTitle = visibleMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy", locale))
 
     LaunchedEffect(Unit) { CalendarReminderScheduler.scheduleAll(context, initialLoad.getOrDefault(emptyList())) }
 
