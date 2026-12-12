@@ -35,6 +35,10 @@ object DaybookNotifications {
   val content=PendingIntent.getActivity(context,id,open,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
   val dismiss=PendingIntent.getBroadcast(context,id+100000,Intent(context,DismissNotificationReceiver::class.java).putExtra("notification_id",id),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
   val note=NotificationCompat.Builder(context,channel).setSmallIcon(android.R.drawable.ic_popup_reminder).setContentTitle(title).setContentText(message).setContentIntent(content).addAction(android.R.drawable.ic_menu_close_clear_cancel,"Dismiss",dismiss).setAutoCancel(true).build()
+  if (Build.VERSION.SDK_INT >= 33 &&
+   ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+  ) return
+  if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
   runCatching{NotificationManagerCompat.from(context).notify(id,note)}
  }
 }
