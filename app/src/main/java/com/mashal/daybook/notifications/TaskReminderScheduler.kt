@@ -120,6 +120,12 @@ class TaskReminderReceiver : BroadcastReceiver() {
             .addAction(android.R.drawable.checkbox_on_background, "Complete", complete)
             .setAutoCancel(true)
             .build()
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            androidx.core.content.ContextCompat.checkSelfPermission(
+                context, android.Manifest.permission.POST_NOTIFICATIONS
+            ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) return
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
         runCatching { NotificationManagerCompat.from(context).notify(notificationId, notification) }
     }
 }
